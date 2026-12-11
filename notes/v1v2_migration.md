@@ -17,7 +17,7 @@ across ~2026-03 .. 2026-06 and look for a discontinuity/cliff at the boundary.
 the key result.** The Data API `/trades` endpoint **cannot be windowed to a historical
 week**. Empirically:
 
-1. `/trades` **ignores every time-window parameter** tried — `from/to`, `start/end`,
+1. `/trades` **ignores every time-window parameter** tried, `from/to`, `start/end`,
    `startTs/endTs`, `start_ts/end_ts`, `after/before`, `maxTimestamp`, `endTime`,
    `before`. All return the same most-recent trades. There is no server-side time
    filter.
@@ -31,7 +31,7 @@ week**. Empirically:
 So a literal "weekly `/trades` count, March→June" is **not obtainable** from this
 endpoint. A weekly trade-count series must come from a windowable source.
 
-`/trades` **does** return pre-migration (V1-era) trades — it is **not** empty before the
+`/trades` **does** return pre-migration (V1-era) trades, it is **not** empty before the
 boundary. A market that resolved **2026-03-31** ("Netanyahu out by March 31") returns
 trades dated 2026-03-29 .. 2026-04-05; one that resolved **2026-04-07** returns trades
 dated 2026-04-09 .. 2026-04-11. The limitation is reach (most-recent-3000), not a V1/V2
@@ -41,7 +41,7 @@ the apparent "cliff" people might see is just the offset cap truncating history.
 ## Usable continuity series: CLOB `/prices-history`
 
 `/prices-history` **does** accept time windows (`interval=max` + `fidelity`). Each price
-point exists only where there was book activity, so point density is a defensible
+point exists only where there was book activity, so point density is a reasonable
 activity proxy. Three high-volume markets whose lifetimes straddle 2026-04-28:
 
 | Market (start) | first daily pt | last daily pt | daily pts before mig | after mig | max gap (d) | gap starts | spans boundary |
@@ -61,8 +61,8 @@ Jesus    1   7   6   7   7   6   6   3   5   7   7   7   7   7   1
 migration 2026-04-28 falls in W18; W14≈Mar30, W15≈Apr6, W16≈Apr13, W17≈Apr20
 ```
 
-**Interpretation (daily series):** continuous across the boundary — every market has
-points before AND after — but with a **soft dip W14–W16** (~2026-03-30 .. 2026-04-19),
+**Interpretation (daily series):** continuous across the boundary, every market has
+points before AND after, but with a **soft dip W14–W16** (~2026-03-30 .. 2026-04-19),
 i.e. the ~2–4 weeks leading into the migration, with max single gaps of 11–13 days
 starting late March / early April. Full weekly density resumes by W17–W18 (late
 April / early May). This is **thinning, not a hard break**, on the daily series.
@@ -79,16 +79,16 @@ fine_start = 2026-05-02 05:00  (identical across every market tested)
 ```
 
 Fine-grained book/price data **does not exist before 2026-05-02** for these long-lived
-markets — a uniform ~31-day window ending today.
+markets, a uniform ~31-day window ending today.
 
-**Disambiguation test (decisive):** a market that *started after* the migration —
-"MicroStrategy sells any Bitcoin" (start **2026-05-05**) — has hourly data from
+**Disambiguation test (decisive):** a market that *started after* the migration,
+"MicroStrategy sells any Bitcoin" (start **2026-05-05**), has hourly data from
 **2026-05-06 01:00**, i.e. from *its own creation*, **not** pinned to 2026-05-02.
 Therefore the hourly wall is a **rolling ~30-day fine-fidelity retention window**, NOT a
 migration artifact. The 2026-05-02 start on the spanning markets is just "today minus
-~30 days." **This is NOT a V1/V2 cliff.** The honest conclusion: there is **no observed
+~30 days." **This is NOT a V1/V2 cliff.** The conclusion: there is **no observed
 discontinuity attributable to the migration** in either `/trades` content or price
-history — the only real cliff is the generic offset-3000 / 30-day-fine-retention limits,
+history, the only real cliff is the generic offset-3000 / 30-day-fine-retention limits,
 which apply equally on both sides of 2026-04-28. The operational consequence still holds
 for the backtest: **sub-daily execution prices are only available for roughly the last 30
 days regardless of the migration**, so any intraday-price logic is time-limited by
@@ -111,7 +111,7 @@ windowable source) and a resolution outcome (Gamma). The constraints:
   reconstruction at entry time) is therefore time-limited by retention to roughly the
   last 30 days, **independent of which side of 2026-04-28 it falls on**.
 
-## Recommendation: **(c) span the boundary WITH a continuity check** — with a strong lean toward keeping the *test* window post-2026-05-02
+## Recommendation: **(c) span the boundary WITH a continuity check**: with a strong lean toward keeping the *test* window post-2026-05-02
 
 Reasoning:
 
@@ -126,14 +126,14 @@ Reasoning:
   running an explicit continuity check at selection/simulation time. Concretely:
   1. Per market, assert `/prices-history` daily points exist on both sides with no gap
      `> 14 days` inside the window (these markets pass; flag any that don't).
-  2. Treat **2026-03-30 .. 2026-04-19 (W14–W16)** as a **data-thinning caution zone** —
+  2. Treat **2026-03-30 .. 2026-04-19 (W14–W16)** as a **data-thinning caution zone**,
      down-weight or annotate results that depend heavily on entries in that span.
   3. For any logic needing **sub-daily** prices (spread model anchored to intraday
      midpoint at entry), keep that portion of the analysis to **`test_start >=
      2026-05-02`**, since fine data does not exist earlier.
 
 **Concrete config suggestion** (to be set in Phase 3 once the universe date-range is
-fixed): a defensible split is `train` across the continuous daily history up to
+fixed): a reasonable split is `train` across the continuous daily history up to
 `train_end ≈ 2026-04-21` (before the thinning zone bites) and `test_start ≈ 2026-05-02`
 (first fully fine-grained, unambiguously-V2 day). That single choice (a) keeps R1 strict
 temporal separation, (b) puts the migration seam inside the *gap* between train and test
@@ -141,7 +141,7 @@ rather than inside either set, and (c) guarantees the test side has full daily A
 data. If more test sample is needed, extend `test_start` only downward to 2026-04-29
 (post-migration, daily-only) and explicitly label it as daily-resolution.
 
-## Limitations / honesty notes (R6-adjacent rigor)
+## Limitations
 
 - `/prices-history` point density is a **proxy** for trade activity, not a trade count.
   The true "weekly `/trades` count" the task asked for is **not retrievable** from the

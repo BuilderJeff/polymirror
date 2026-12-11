@@ -1,4 +1,4 @@
-"""scorer.py — CUSTOM COMPONENT #1: per-wallet accuracy scorer + luck filter.
+"""scorer.py: CUSTOM COMPONENT #1: per-wallet accuracy scorer + luck filter.
 
 Implements spec §6.1 (per-wallet proper scoring on ENTRY PRICES vs realized
 outcomes, R2) and §7.1/§7.2 (the sign/Bernoulli-null bootstrap "luck filter"
@@ -13,7 +13,7 @@ Pipeline
 
 The whole thing operates on TRAINING DATA ONLY. Selection that peeked at the
 test window would be look-ahead bias, so when cfg.train_end is set we run
-assert_no_leakage() FIRST (R1) — the guard is in code, not in good intentions.
+assert_no_leakage() FIRST (R1), the guard is in code, not in good intentions.
 
 Scoring uses BUY rows only (config default mirror_side='BUY'): a BUY of token k
 at price p is an unambiguous opening long whose realized outcome y is `won`. A
@@ -27,7 +27,7 @@ coin lands. We hold each wallet's entry prices p_i FIXED and redraw the
 realized outcomes y* ~ Bernoulli(p_i), recomputing the SAME proper score
 n_bootstrap times. That gives the score distribution of a "price-taker with no
 edge". A wallet is eligible only if its observed score sits in the better
-(lower) tail of its own null — i.e. it beats what its own prices would predict.
+(lower) tail of its own null, i.e. it beats what its own prices would predict.
 
 Reproducibility (R8): every wallet's null draw is seeded deterministically from
 cfg.seed + a STABLE blake2b hash of the wallet string, via stats.make_rng. No
@@ -386,7 +386,7 @@ def _self_demo() -> int:
     )
 
     print("=" * 68)
-    print("scorer.py self-demo (synthetic, seeded — R8)")
+    print("scorer.py self-demo (synthetic, seeded, R8)")
     print("=" * 68)
     print(f"metric                : {cfg.accuracy_metric}")
     print(f"min_trades_per_wallet : {cfg.min_trades_per_wallet}")
@@ -410,7 +410,7 @@ def _self_demo() -> int:
     if skilled_survive < skilled_total:
         print(f"\n[WARN] only {skilled_survive}/{skilled_total} skilled wallets survived FDR.")
     if noise_survive > noise_total // 2:
-        print(f"\n[BROKEN] {noise_survive}/{noise_total} noise wallets survived FDR — "
+        print(f"\n[BROKEN] {noise_survive}/{noise_total} noise wallets survived FDR, "
               "filter is NOT separating luck from skill.")
         ok = False
     else:

@@ -1,4 +1,4 @@
-"""spread_sampler.py — Phase-1 spread calibrator (spec §5.2, R6).
+"""spread_sampler.py: Phase-1 spread calibrator (spec §5.2, R6).
 
 Read-only. Pulls a coverage sample of CURRENTLY-ACTIVE order-book markets from
 Gamma, then reads live CLOB /midpoint and /spread per outcome token. Builds an
@@ -54,7 +54,7 @@ def _get(url: str, params: dict, *, cache_key: Optional[str] = None) -> dict | l
                 (CACHE_DIR / f"{cache_key}.json").write_text(json.dumps(data))
             time.sleep(_INTER_REQUEST_S)
             return data
-        except Exception as e:  # noqa: BLE001 — deliberate retry boundary
+        except Exception as e:  # noqa: BLE001, deliberate retry boundary
             last_err = e
             sleep_s = _BACKOFF_BASE_S * (2 ** attempt)
             time.sleep(sleep_s)
@@ -146,7 +146,7 @@ def _read_clob_token(token_id: str) -> tuple[Optional[float], Optional[float], O
             asks = [a for a in asks if a is not None]
             best_bid = max(bids) if bids else None
             best_ask = min(asks) if asks else None
-    except Exception:  # noqa: BLE001 — book is sanity-only, non-fatal
+    except Exception:  # noqa: BLE001, book is sanity-only, non-fatal
         pass
     return midpoint, spread_cents, best_bid, best_ask
 

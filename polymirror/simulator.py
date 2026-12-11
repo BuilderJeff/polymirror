@@ -1,29 +1,29 @@
-"""simulator.py — CUSTOM COMPONENT #2: out-of-sample mirror simulator + buy-the-
+"""simulator.py: CUSTOM COMPONENT #2: out-of-sample mirror simulator + buy-the-
 favorite benchmark + edge-decay (spec §6.2, §7.3, §7.5).
 
 WHAT THIS DOES
 --------------
 For every eligible wallet's TEST-window BUY entry, we open the SAME directional
-long the wallet opened (mirror), and — as the benchmark — we open a long on the
+long the wallet opened (mirror), and, as the benchmark, we open a long on the
 market FAVORITE at the same instant. The two legs differ ONLY in which side is
 bought (rule R5); entry timing, exit timing, spread model, and settlement logic
 are byte-for-byte identical. We then mark each leg to market (or to settlement)
 at several horizons N and measure the EDGE = strategy_return - benchmark_return.
 
-NULL HYPOTHESIS (stated, because a defensible null is a success):
+NULL HYPOTHESIS (a null result is a valid outcome):
     "Mirroring eligible wallets does NOT beat buy-the-favorite after costs."
 i.e. mean per-wallet edge <= 0. We report a bootstrap two-sided p-value for it.
 
 KEY DESIGN POINTS
 -----------------
 * Exit pricing is DEPENDENCY-INJECTED (`price_lookup`) so this module is unit-
-  testable with synthetic closures — no network, no cached data, no wall-clock.
+  testable with synthetic closures, no network, no cached data, no wall-clock.
 * NO LOOK-AHEAD (R1/R4): the favorite is chosen from mids AT ENTRY only. We never
   peek at the resolution to pick a side.
 * SPREAD is a labelled assumption (R6): every fill goes through apply_spread with
   the active preset. Entry pays the half-spread up (BUY); a mark-to-market exit
   pays the half-spread down (SELL). A SETTLEMENT exit (token already resolved to
-  0/1 before the horizon) pays NO spread — there is no book to cross at expiry.
+  0/1 before the horizon) pays NO spread, there is no book to cross at expiry.
 * CLUSTER BY WALLET (R7, §7.5): we first average within each wallet, then bootstrap
   ACROSS wallets, so one hyperactive wallet cannot dominate the inference.
 """
@@ -99,7 +99,7 @@ class Results:
     per_n   : list of per-horizon aggregate dicts (one per N in cfg.N_hours),
               each with strategy/benchmark/edge means, 95% bootstrap CIs, the
               edge two-sided p-value, and trade/wallet/drop counts.
-    trades  : the raw per-(trade, N) DataFrame (TRADE_COLUMNS) — every simulated leg.
+    trades  : the raw per-(trade, N) DataFrame (TRADE_COLUMNS), every simulated leg.
     meta    : {preset_name, n_eligible, null} provenance for the run.
     """
     per_n: list[dict]
@@ -303,7 +303,7 @@ def simulate(
     Results(per_n, trades, meta).
     """
     # We tolerate SELL rows in the INPUT (allow_sell=True) and filter to BUY-only
-    # ourselves via cfg.mirror_side below — that side filter is the BUY-only policy
+    # ourselves via cfg.mirror_side below, that side filter is the BUY-only policy
     # (schema docstring: a SELL may be a close, not a fresh opening prediction).
     validate_trades(test_trades, resolved=True, allow_sell=True)
     preset = preset if preset is not None else cfg.preset()
@@ -317,7 +317,7 @@ def simulate(
         if ts_min < ts_start:
             raise ValueError(
                 f"R1: test_trades earliest timestamp {ts_min} < test_start "
-                f"{ts_start} — selection/simulation windows overlap."
+                f"{ts_start}, selection/simulation windows overlap."
             )
 
     rows, dropped = _simulate_rows(
@@ -358,7 +358,7 @@ def decay_curve(results: Results):
 def _demo() -> Results:
     """Synthetic end-to-end run: eligible wallets, test trades, a closure price_lookup
     and a resolution_ts dict. Exercises BOTH exit modes (mark + settled) and the
-    favorite/complement fallback. Fully seeded — no global RNG, no wall-clock (R8).
+    favorite/complement fallback. Fully seeded, no global RNG, no wall-clock (R8).
     """
     from polymirror.schema import (
         WALLET, CONDITION_ID as C, TIMESTAMP as T, PRICE as P, SIDE as S,
@@ -418,7 +418,7 @@ def _demo() -> Results:
                 OI: k, SIZE: 100.0, U: 250.0 + 50.0 * j,
                 WI: conds[cond]["win"], W: won, EP: entry,
             })
-    # One SELL row (eligible wallet) — must be ignored by BUY-only policy.
+    # One SELL row (eligible wallet), must be ignored by BUY-only policy.
     c0 = cond_ids[0]
     records.append({
         WALLET: "0xW" + "0" * 41, C: c0, T: t_base + 2 * SECONDS_PER_HOUR,

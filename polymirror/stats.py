@@ -1,4 +1,4 @@
-"""stats.py — shared, seeded statistical primitives (DRY core for scorer + simulator).
+"""stats.py: shared, seeded statistical primitives (shared by scorer and simulator).
 
 Pure numpy. Nothing here reads wall-clock or global RNG state; every stochastic
 function takes an explicit seed so results are reproducible (R8).

@@ -1,4 +1,4 @@
-"""forward_report.py — edge-decay curve from the LIVE forward captures.
+"""forward_report.py: edge-decay curve from the LIVE forward captures.
 
 Reads data/forward/state.json and computes, per horizon N and per spread preset, the
 mirror (strategy) vs buy-the-favorite (benchmark) net return and their EDGE, clustered
@@ -7,8 +7,8 @@ historical simulator, §7.5). Strategy and benchmark differ ONLY in which side i
 (R5). Every number is reported under all three presets; a result that survives only
 `optimistic` is not a result (R6).
 
-This is the analysis pass — run it any time; the collector keeps accumulating. Early on
-the sample is tiny and CIs will be wide; that is expected and honest.
+This is the analysis pass, run it any time; the collector keeps accumulating. Early on
+the sample is tiny and CIs will be wide; that is expected.
 """
 from __future__ import annotations
 
@@ -82,7 +82,7 @@ def main() -> None:
     print(f"forward captures: {n_caps} ({n_resolved} resolved)  "
           f"runs={meta.get('runs')}  experiment_start={meta.get('experiment_start')}")
     if n_caps == 0:
-        print("no captures yet — let the collector run, then re-report.")
+        print("no captures yet, let the collector run, then re-report.")
         return
 
     seed = DEFAULT.seed
@@ -106,7 +106,7 @@ def main() -> None:
     print("\nNote: spread is a MODELLED assumption (R6); thinness multiplier is off here "
           "(no per-contract in-window volume in the live feed). Marks land within one poll "
           "interval (~15 min) of each horizon. Selection was leaderboard-based, NOT "
-          "skill-filtered (R2 deviation) — this forward test is exploratory.")
+          "skill-filtered (R2 deviation), this forward test is exploratory.")
 
 
 if __name__ == "__main__":

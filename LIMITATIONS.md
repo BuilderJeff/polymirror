@@ -1,10 +1,7 @@
 # Limitations
 
-This backtest is built to be **honest about what the data supports**. The following limitations
-are load-bearing — read them before citing any number. Several are structural (imposed by the free
+These are the limits on what the data supports. Read them before citing any number. Several are structural (imposed by the free
 data) and cannot be engineered away without paid data or live collection.
-
-> Markers like `«FILL: …»` are completed from the actual run in the final write-up.
 
 ## 1. Wallet ≠ person (R7)
 The unit of analysis is the on-chain proxy wallet (`proxyWallet`). One person may operate many
@@ -28,8 +25,9 @@ offset hard-capped at 3000) and silently ignores `start`/`end` on `/trades`. Con
   sample toward late, near-certain prices and away from early price discovery.
 - **Cross-window wallet overlap is thin.** Identifying a wallet as skilled in training *and* observing
   it trade again in the test window is exactly what mirror-trading requires, and the cap suppresses it.
-  After widening the universe to `«FILL: N markets»` resolved 2025 markets, the backtest evaluates
-  `«FILL: K»` candidate wallets (≥ `min_trades` scoring BUYs **and** ≥ 1 test BUY). This is a **small
+  The cached universe is 46 resolved 2025 markets (33 resolving before the cutoff). At
+  `min_trades_per_wallet=30` the backtest has 17 candidate wallets (≥ `min_trades` scoring BUYs **and** ≥ 1 test BUY;
+  see `notes/phase3_ingest_report.md`). This is a **small
   sample**; the bootstrap CIs reflect it, and low statistical power is a real possibility.
 - A fuller design would pull each candidate wallet's complete history via per-wallet `/activity`
   time-windows (which *are* honored), at the cost of many more requests; we use market-level pulls as
@@ -38,7 +36,7 @@ offset hard-capped at 3000) and silently ignores `start`/`end` on `/trades`. Con
 ## 4. Universe scope
 The universe is resolved, **binary** (exactly 2 outcomes), order-book-enabled 2025 markets with
 ≥ \$50k volume. Scoping to 2025 deliberately **sidesteps the CTF Exchange V2 migration** (~2026-04-28,
-new contracts/pUSD collateral) so no cross-migration continuity check is needed — but it is **not a
+new contracts/pUSD collateral) so no cross-migration continuity check is needed, but it is **not a
 random sample** of Polymarket, and skews toward liquid sports/politics/crypto markets.
 
 ## 5. Price series are reconstructed from trade prints
@@ -50,17 +48,17 @@ This is a reasonable proxy but is **not** the true executable mid, and thinly-pr
 noise. The benchmark's favorite is likewise chosen from the entry print's implied complement.
 
 ## 6. Selection: skill vs. luck (the core intellectual risk)
-Selecting wallets by raw PnL or the public leaderboard mostly captures **luck**, not skill — on this
+Selecting wallets by raw PnL or the public leaderboard mostly captures **luck**, not skill, on this
 exact platform, the top ~1% of traders capture ~76.5% of profits and apparent persistence may be
 sample selection (Akey, Grégoire, Harvie & Martineau, SSRN 6443103); only ~3% of accounts appear
 genuinely skilled and ~60% of "lucky winners" revert out-of-sample (Gómez-Cram, Guo, Jensen & Kung,
 SSRN 6617059). We instead select by a **proper score** (Brier/log) on entry prices and a
 **sign-permutation luck filter** with Benjamini–Hochberg FDR control. A **small survivor set is
-expected and is itself a finding**, not a bug: `«FILL: raw vs FDR survivor counts»`.
+expected and is itself a finding**, not a bug: in Study 1 (`PAPER.md`) no wallet survives at any activity floor, raw or FDR-corrected (0 of 151 at the floor of 8 positions).
 
 ## 7. The efficiency interpretation is one-directional (§7.6)
 - An edge > 0 after costs whose CI excludes zero under the **base and conservative** presets is
-  *evidence against* full short-horizon efficiency — **not a proof**, and never a live strategy (R0).
+  *evidence against* full short-horizon efficiency, **not a proof**, and never a live strategy (R0).
 - An edge ≈ 0 is *consistent with* efficiency but does **not prove** it: our specific copy rule may
   simply be weak, and the small candidate pool may leave us underpowered. We do not claim efficiency
   from a null.

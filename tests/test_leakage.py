@@ -1,4 +1,4 @@
-"""test_leakage.py — adversarial unit tests for polymirror.leakage (R1, the guard).
+"""test_leakage.py: unit tests for polymirror.leakage (R1, the guard).
 
 R1 is the most important rule: selection may use only training-window trades, and the
 cutoff instant itself belongs to the test window (the boundary is >=, NOT >). These
@@ -26,7 +26,7 @@ EPOCH = 1767225600
 
 
 # --------------------------------------------------------------------------- #
-# to_unix — accepts int, ISO 'Z', ISO '+00:00', datetime                      #
+# to_unix: accepts int, ISO 'Z', ISO '+00:00', datetime                      #
 # --------------------------------------------------------------------------- #
 def test_to_unix_passes_through_int():
     assert to_unix(1700000000) == 1700000000
@@ -67,7 +67,7 @@ def test_to_unix_rejects_unsupported_type():
 
 
 # --------------------------------------------------------------------------- #
-# assert_no_leakage — strictly < cutoff passes; >= cutoff raises              #
+# assert_no_leakage: strictly < cutoff passes; >= cutoff raises              #
 # --------------------------------------------------------------------------- #
 def test_assert_no_leakage_passes_strictly_below_cutoff():
     df = pd.DataFrame({TIMESTAMP: [100, 500, 999]})
@@ -112,7 +112,7 @@ def test_leakage_error_is_assertion_error_subclass():
 
 
 # --------------------------------------------------------------------------- #
-# split_train_test — partitions correctly; rejects overlap                    #
+# split_train_test: partitions correctly; rejects overlap                    #
 # --------------------------------------------------------------------------- #
 def test_split_partitions_on_strict_and_inclusive_boundaries():
     df = pd.DataFrame({TIMESTAMP: [100, 999, 1000, 1500, 2000]})

@@ -1,5 +1,5 @@
 """Probe CLOB endpoints (book/spread/midpoint/prices-history) + Data API rate-limit burst.
-Read-only. Run: ./.venv/Scripts/python.exe data/probe_clob_rate.py
+Read-only. Run: python data/probe_clob_rate.py
 """
 from __future__ import annotations
 import json, time, pathlib, requests

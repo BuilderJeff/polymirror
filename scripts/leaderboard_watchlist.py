@@ -8,7 +8,7 @@ experiment we use the leaderboard and label it as such.
 
   source : lb-api.polymarket.com/profit?window=30d   (recent earners => recent activity)
   active : >=1 TRADE in the last ACTIVE_DAYS, verified live via data-api /activity
-  output : notes/_watchlist_leaderboard.csv  (top 10 active, ranked by 30d profit)
+  output : data/watchlist.csv  (top 10 active, ranked by 30d profit)
 """
 from __future__ import annotations
 import csv
@@ -75,7 +75,7 @@ def main() -> None:
               f"last={agestr}  {flag}")
 
     active_rows = [r for r in rows if r["active"]][:WANT]
-    out = Path(__file__).parent / "_watchlist_leaderboard.csv"
+    out = Path(__file__).resolve().parents[1] / "data" / "watchlist.csv"
     with out.open("w", newline="", encoding="utf-8") as f:
         wcsv = csv.DictWriter(f, fieldnames=["rank", "lb_rank", "wallet", "name",
                                              "profit_30d", "profit_7d",

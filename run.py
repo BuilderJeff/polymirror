@@ -1,4 +1,4 @@
-"""run.py — the backtest pipeline spine (Phases 4-5 wiring).
+"""run.py: the backtest pipeline spine (Phases 4-5 wiring).
 
 Reads the cached master trade frame (Phase 3), then for the full sensitivity grid:
     accuracy_metric x min_trades_per_wallet x spread_preset
@@ -54,8 +54,8 @@ SCATTER_N = 24                       # holding horizon used for the accuracy-vs-
 def load_master() -> pd.DataFrame:
     if not MASTER.exists():
         raise FileNotFoundError(
-            f"{MASTER} not found — run Phase-3 ingestion first "
-            f"(./.venv/Scripts/python.exe -m polymirror.ingest)."
+            f"{MASTER} not found, run Phase-3 ingestion first "
+            f"(python -m polymirror.ingest)."
         )
     df = pd.read_parquet(MASTER)
     schema.validate_trades(df, resolved=True, allow_sell=True)
@@ -183,7 +183,7 @@ def _summary(out: dict) -> dict:
 
 def _summary_md(summary: dict, out: dict) -> str:
     m = summary["meta"]
-    lines = ["# polymirror — headline results\n",
+    lines = ["# polymirror, headline results\n",
              f"Universe: {m['n_markets']} resolved 2025 markets, {m['n_master_trades']:,} trades. "
              f"Scoring trades (strict-R1): {m['n_scoring_trades']:,}; test trades: {m['n_test_trades']:,}.\n",
              f"Headline cell: metric={m['headline']['metric']}, min_trades={m['headline']['min_trades']}, "
@@ -202,11 +202,11 @@ def _summary_md(summary: dict, out: dict) -> str:
         lines.append(f"| {r['min_trades']} | {r['n_tested']} | {r['n_raw']} | {r['n_fdr']} |")
     lines += ["\n## What this does and does NOT license (§7.6)\n",
               "- An edge > 0 whose CI excludes 0 under the **base and conservative** presets is "
-              "evidence *against* full short-horizon efficiency — not a proof, and not a live strategy (R0).",
+              "evidence *against* full short-horizon efficiency, not a proof, and not a live strategy (R0).",
               "- An edge ≈ 0 (CI contains 0) is *consistent with* efficiency but does **not** prove it; "
               "this specific copy rule may simply be weak.",
               "- A result that survives only the **optimistic** spread is reported as **not** a result (R6).",
-              "- Few skill-filter survivors is expected (most apparent winners are lucky — Akey et al.; "
+              "- Few skill-filter survivors is expected (most apparent winners are lucky, Akey et al.; "
               "Gómez-Cram et al.) and is itself a finding, not a bug.",
               "- Unit of analysis is the **wallet**, not the person (R7)."]
     return "\n".join(lines) + "\n"

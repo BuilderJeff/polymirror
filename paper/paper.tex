@@ -57,7 +57,7 @@ insignificant, because the six active wallets disagree in sign; horizons beyond 
 swing in sign with cohort composition and settle nothing. \emph{Both} legs lose money in
 absolute, gross-of-cost terms. Two methods, one conclusion: \textbf{we find no exploitable
 mirror-trading edge}; if anything, mirroring reliably pays the post-information price. A
-defensible null is the result.
+null result is the outcome.
 \end{abstract}
 
 % ---------------------------------------------------------------------
@@ -69,8 +69,8 @@ outperform buy-and-hold-the-favorite over short holding horizons, after costs?}
 
 \medskip
 The unit of analysis is the on-chain wallet (\texttt{proxyWallet}); a wallet is not a person.
-The evaluation standard is empirical honesty, not profit: a defensible null is a success, and a
-profitable-looking result resting on a hidden bias is a failure. The headline object is an
+The evaluation standard is what the data can support, not profit: a null result is a valid
+outcome, and a profitable-looking result resting on a hidden bias is a failure. The headline object is an
 \emph{edge-decay curve} (edge $=$ (mirror $-$ benchmark) return as a function of holding
 horizon $N$), not a single number. Eight design rules govern the work
 (Table~\ref{tab:rules}); each, if violated, invalidates a result. Study~2 deliberately and
@@ -465,7 +465,7 @@ under-performance.
 \section{Discussion}
 % ---------------------------------------------------------------------
 The two studies triangulate to the same answer from independent directions. Study~1 asks, with
-full rigor and a large sample, whether \emph{any} wallet demonstrates calibration skill beyond
+a large sample, whether \emph{any} wallet demonstrates calibration skill beyond
 the market price; the answer is an unambiguous no. Study~2 asks, with a relaxed, practical
 selection rule, whether naively copying current winners pays in real time; the answer is that
 it reliably does \emph{not}: over $1$--$12$\,h the mirror significantly under-performs even an
@@ -474,7 +474,7 @@ also-losing favorite benchmark, gross of costs.
 This convergence is the substantive result: \emph{evidence consistent with short-horizon
 efficiency}. By the time a trade is observable, its information is already in the price (and
 the copier, arriving after the move, pays it), so neither selecting on past calibration nor
-copying current winners yields a robust edge. We state the asymmetry explicitly: an edge
+copying current winners yields an edge. We state the asymmetry explicitly: an edge
 $\le 0$ is consistent with efficiency but does \emph{not prove} it; the copy rule may be weak,
 the window short, or the pool too small. We do not claim
 to have proven these markets efficient; we claim to have \emph{failed to reject} efficiency under
@@ -507,14 +507,14 @@ spread is a parametric assumption throughout (R6).
 % ---------------------------------------------------------------------
 \section{Conclusion}
 % ---------------------------------------------------------------------
-Across a rigorous historical luck filter ($151$ wallets, \textbf{zero} survivors) and a live
+Across a leakage-controlled historical luck filter ($151$ wallets, \textbf{zero} survivors) and a live
 forward mirror experiment ($50{,}642$ trades; a gross edge of $-5.9\%$ to $-8.7\%$ over
 $1$--$12$\,h that is significantly \emph{negative} under the correct market-level clustering,
 $p\le0.05$ at every such horizon), \textbf{we find no exploitable mirror-trading edge over a
 buy-the-favorite benchmark on Polymarket at short horizons; if anything, mirroring reliably
-pays the post-information price.} The most defensible reading is that these markets price
+pays the post-information price.} The most plausible reading is that these markets price
 observable trading information efficiently enough that neither past-calibration selection nor
-copy-the-winner selection beats the favorite after honest accounting; the significant
+copy-the-winner selection beats the favorite after accounting for costs and clustering; the significant
 short-horizon under-performance is exactly what adverse price impact predicts. This is a clean
 negative result and, by the standard set at the outset, a successful one.
 

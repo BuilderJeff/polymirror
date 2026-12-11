@@ -1,4 +1,4 @@
-"""Generate data/forward/edge_curve_final.csv — the per-horizon edge table WITH
+"""Generate data/forward/edge_curve_final.csv, the per-horizon edge table WITH
 bootstrap inference under both clusterings (by market-cell and by wallet).
 
 Pure-local: reads data/forward/experiment.json, no network. Run from repo root:

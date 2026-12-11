@@ -1,7 +1,7 @@
-"""forward_pull.py — ON-DEMAND retrospective puller for the short forward experiment.
+"""forward_pull.py: ON-DEMAND retrospective puller for the short forward experiment.
 
 No daemon, no uptime requirement. Run it whenever the laptop has wifi (e.g. each time you
-check in). Between runs the machine can be fully OFF — nothing is lost, because every price
+check in). Between runs the machine can be fully OFF, nothing is lost, because every price
 is reconstructed from server-side history, not read live.
 
 COPY RULE: mirror EVERY trade the wallet makes in a live market, regardless of side
@@ -14,13 +14,13 @@ mirror we copy the action. "Active" is implicit: you can only trade a market tha
 so every captured trade was copyable when placed; resolved-later markets settle to 0/1.
 
 Each run:
-  1. ENUMERATE trades — every watchlist wallet's BUYs AND SELLs in
+  1. ENUMERATE trades, every watchlist wallet's BUYs AND SELLs in
      [experiment_start, min(now, end)] via Data /activity, deduped by tx hash.
-  2. RECONSTRUCT marks — for each copied position, read the price of BOTH market tokens at
+  2. RECONSTRUCT marks, for each copied position, read the price of BOTH market tokens at
      entry+1h, +2h, … (every whole hour elapsed, up to the experiment end) from CLOB
      /prices-history, which persists for days after resolution. Strategy leg = the copied
      long; benchmark leg = the favorite-at-entry token. Horizons past resolution settle to 0/1.
-  3. SNAPSHOT — print positions + a per-horizon mirror-vs-benchmark gross edge table.
+  3. SNAPSHOT, print positions + a per-horizon mirror-vs-benchmark gross edge table.
 
 The ONLY live dependency is wifi at run time. State in data/forward/experiment.json (keyed by
 tx, idempotent). A single late run reconstructs the whole window.
@@ -263,9 +263,9 @@ def price_if_bought(p, idx) -> float:
 # --------------------------------------------------------------------------- #
 # Returns, tidy rows, and the deduped edge curve.
 # Collapse repeat fills to ONE position per (wallet, market, side) BEFORE
-# averaging — otherwise a market hammered with hundreds of fills dominates (one
-# had 1095) — then cluster by wallet (§7.5). The raw per-fill mean over-counts
-# correlated bets several-fold, so the deduped curve is the honest readout.
+# averaging: otherwise a market hammered with hundreds of fills dominates (one
+# had 1095), then cluster by wallet (§7.5). The raw per-fill mean over-counts
+# correlated bets several-fold, so the deduped curve is the one to read.
 # --------------------------------------------------------------------------- #
 def _ret(entry_mid, exit_mid):
     if entry_mid is None or exit_mid is None or entry_mid <= 0:
@@ -299,7 +299,7 @@ def position_rows(state) -> list[dict]:
 
 def mark_rows(state) -> list[dict]:
     """Tidy LONG table: one row per (position, elapsed horizon) with computed returns.
-    This is the main charting input — group by horizon_h, wallet, market, etc."""
+    This is the main charting input, group by horizon_h, wallet, market, etc."""
     rows = []
     for p in state["positions"].values():
         eff, fav = p["eff_index"], p["favorite_index"]
@@ -361,7 +361,7 @@ def _write_csv(path: Path, rows: list[dict], header: list[str]) -> None:
         w.writeheader()
         for r in rows:
             w.writerow({k: ("" if r.get(k) is None else r.get(k)) for k in header})
-    for attempt in range(5):  # target may be open in Excel/AV — retry, then sidestep
+    for attempt in range(5):  # target may be open in Excel/AV, retry, then sidestep
         try:
             os.replace(tmp, path)
             return

@@ -1,4 +1,4 @@
-"""costs.py — the modelled spread cost (spec §5.2, rule R6).
+"""costs.py: the modelled spread cost (spec §5.2, rule R6).
 
 THERE IS NO FREE HISTORICAL ORDER-BOOK DEPTH (§5.1). The spread is therefore a
 MODELLED ASSUMPTION, never an observation, and is swept over three presets

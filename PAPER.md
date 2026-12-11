@@ -1,22 +1,24 @@
 # Does Copying Skilled Polymarket Wallets Beat Buying the Favorite? Evidence from a Leakage-Controlled Backtest and a Live Forward Test
 
-**A research-grade study of mirror-trading on Polymarket prediction markets**
+**A study of mirror-trading on Polymarket prediction markets**
 
 *polymirror project · run dated 2026-06-07/08 · all code, parameters, and seeds in this repository*
+
+> This is the interim write-up, written after the first 12 hours of the forward experiment. The experiment later ran for the full 48 hours (50,642 trades, 753 markets), and the final analysis is in `paper/paper.tex`. Study 1 is unchanged. The Study 2 numbers below are the 12-hour interim figures.
 
 ---
 
 ## Abstract
 
-We ask whether a strategy that **mirrors** the entries of wallets identified as high-quality on Polymarket can outperform a **buy-the-favorite** benchmark, after costs, over short holding horizons. We attack the question two independent ways. **Study 1** is a strictly leakage-controlled *historical* test: we score every sufficiently active wallet on a proper score (Brier) over resolved 2025–2026 binary markets and subject each to a skill-vs-luck filter (Bernoulli-price null, 10,000-draw bootstrap, Benjamini–Hochberg FDR control). **Of 151 wallets tested, zero survive** the luck filter at any activity floor — even before multiple-testing correction. **Study 2** is a *live forward* test run over a single ~6–12 hour window: we abandon the (empty) skill-filtered watchlist and instead mirror the **top-10 active wallets from the Polymarket profit leaderboard**, capturing 5,854 real trades across 202 markets in real time and reconstructing hour-by-hour mark-to-market returns from the CLOB price-history API. The forward mirror shows a **positive but fragile** gross edge over the favorite (+2.0% at 1h rising to +12.6% at 7h) that **does not survive honest inference**: clustered by market (the correct unit, n≈200–340) the 95% bootstrap CI includes zero at every horizon; the apparent "significance" clustered by wallet rests on only four wallets agreeing in sign. **Both** the mirror and the favorite *lose money* in absolute, gross-of-cost terms over these horizons. Two methods, one conclusion: **we find no robust, exploitable mirror-trading edge.** A defensible null is the result.
+We ask whether a strategy that **mirrors** the entries of wallets identified as high-quality on Polymarket can outperform a **buy-the-favorite** benchmark, after costs, over short holding horizons. We attack the question two independent ways. **Study 1** is a strictly leakage-controlled *historical* test: we score every sufficiently active wallet on a proper score (Brier) over resolved 2025–2026 binary markets and subject each to a skill-vs-luck filter (Bernoulli-price null, 10,000-draw bootstrap, Benjamini–Hochberg FDR control). **Of 151 wallets tested, zero survive** the luck filter at any activity floor, even before multiple-testing correction. **Study 2** is a *live forward* test run over a single ~6–12 hour window: we abandon the (empty) skill-filtered watchlist and instead mirror the **top-10 active wallets from the Polymarket profit leaderboard**, capturing 5,854 real trades across 202 markets in real time and reconstructing hour-by-hour mark-to-market returns from the CLOB price-history API. The forward mirror shows a **positive but fragile** gross edge over the favorite (+2.0% at 1h rising to +12.6% at 7h) that **does not survive correct inference**: clustered by market (the correct unit, n≈200–340) the 95% bootstrap CI includes zero at every horizon; the apparent "significance" clustered by wallet rests on only four wallets agreeing in sign. **Both** the mirror and the favorite *lose money* in absolute, gross-of-cost terms over these horizons. Two methods, one conclusion: **we find no exploitable mirror-trading edge.** The result is a null.
 
 ---
 
-## 1. Research question and design philosophy
+## 1. Research question and design rules
 
 > To what extent can a strategy that mirrors wallets identified as high-quality outperform buy-and-hold-the-favorite over short holding horizons, *after costs*?
 
-The unit of analysis is the on-chain wallet (`proxyWallet`); a wallet is not a person (a single operator may run many; one wallet may be a bot or a copy-trader itself). The evaluation standard is **empirical honesty, not profit**: a defensible null result is a success, and a profitable-looking result that rests on a hidden bias is a failure. The headline object is an **edge-decay curve** — edge = (mirror − benchmark) return as a function of holding horizon *N* — not a single number.
+The unit of analysis is the on-chain wallet (`proxyWallet`); a wallet is not a person (a single operator may run many; one wallet may be a bot or a copy-trader itself). The evaluation standard is what the data can support, not profit: a null result is a valid outcome, and a profitable-looking result that rests on a hidden bias is a failure. The headline object is an **edge-decay curve**, edge = (mirror − benchmark) return as a function of holding horizon *N*, not a single number.
 
 Eight design rules govern the work and, if violated, invalidate a result:
 
@@ -40,21 +42,21 @@ Study 2 **deliberately and explicitly relaxes R2** (see §5.1) and is therefore 
 
 Three public, no-authentication Polymarket APIs:
 
-- **Gamma** (`gamma-api.polymarket.com`) — markets and resolution (ground-truth outcomes). A binary market is *resolved* iff `closed==true` and `outcomePrices ∈ {["1","0"],["0","1"]}`; the winning index is the position of the "1"; settlement time is `closedTime`.
-- **Data API** (`data-api.polymarket.com`) — per-wallet/per-market trade records (`proxyWallet`, `conditionId`, `price`, `timestamp`, `side`, `outcomeIndex`, `size`). `/trades` ignores `start`/`end` and is capped at the ~4,000 most-recent records per market; `/activity` **honors** `start`/`end` (used for the forward capture).
-- **CLOB** (`clob.polymarket.com`) — `/midpoint`, `/spread`, and — critically for Study 2 — `/prices-history`.
+- **Gamma** (`gamma-api.polymarket.com`): markets and resolution (ground-truth outcomes). A binary market is *resolved* iff `closed==true` and `outcomePrices ∈ {["1","0"],["0","1"]}`; the winning index is the position of the "1"; settlement time is `closedTime`.
+- **Data API** (`data-api.polymarket.com`): per-wallet/per-market trade records (`proxyWallet`, `conditionId`, `price`, `timestamp`, `side`, `outcomeIndex`, `size`). `/trades` ignores `start`/`end` and is capped at the ~4,000 most-recent records per market; `/activity` **honors** `start`/`end` (used for the forward capture).
+- **CLOB** (`clob.polymarket.com`): `/midpoint`, `/spread`, and, critically for Study 2, `/prices-history`.
 
-**A methodological correction.** Earlier project notes assumed the order book is destroyed on resolution, forcing historical marks to be reconstructed from trade prints. During Study 2 we found this is **only true for long-pruned markets**: the CLOB `/prices-history?market=<tokenId>&startTs=&endTs=&fidelity=<minutes>` endpoint returns a **1-minute** price series that **persists for days after resolution** (verified: a market resolved ~6 days earlier still returned its full series; a 1.5-year-old market was pruned to empty). This is what makes a low-frequency, on-demand forward design feasible — exit marks can be reconstructed retrospectively, so the collector needs network access only at capture/analysis time, not continuously at each horizon.
+**A methodological correction.** Earlier project notes assumed the order book is destroyed on resolution, forcing historical marks to be reconstructed from trade prints. During Study 2 we found this is **only true for long-pruned markets**: the CLOB `/prices-history?market=<tokenId>&startTs=&endTs=&fidelity=<minutes>` endpoint returns a **1-minute** price series that **persists for days after resolution** (verified: a market resolved ~6 days earlier still returned its full series; a 1.5-year-old market was pruned to empty). This is what makes a low-frequency, on-demand forward design feasible, exit marks can be reconstructed retrospectively, so the collector needs network access only at capture/analysis time, not continuously at each horizon.
 
 ---
 
-## 3. Study 1 — Historical skill-vs-luck filter
+## 3. Study 1: Historical skill-vs-luck filter
 
 ### 3.1 Method
 
-For every wallet with at least *k* resolved BUY entries (activity floors *k* ∈ {8, 10, 15}), we collapse all fills in a given market to **one position per (wallet, market, outcome)** — a size-weighted mean entry price and a single realized outcome. This collapse is essential: a wallet that places 71 fills in one market has made **one** correlated bet, not 71, and treating them as independent inflates every naive *t*-statistic several-fold.
+For every wallet with at least *k* resolved BUY entries (activity floors *k* ∈ {8, 10, 15}), we collapse all fills in a given market to **one position per (wallet, market, outcome)**, a size-weighted mean entry price and a single realized outcome. This collapse is essential: a wallet that places 71 fills in one market has made **one** correlated bet, not 71, and treating them as independent inflates every naive *t*-statistic several-fold.
 
-Each wallet receives a **Brier score** on its positions: mean (p − y)², where p is the entry-implied probability of the bought token and y∈{0,1} is whether it won. We then test each wallet against a **luck null**: holding its entry prices pᵢ fixed, redraw outcomes yᵢ* ~ Bernoulli(pᵢ) 10,000 times and recompute the score — the distribution of a wallet with *no skill beyond the market price*. The empirical p-value is Laplace-smoothed: (#{null ≤ observed} + 1)/(n_boot + 1). Each wallet's RNG is seeded deterministically from `config.seed ⊕ blake2b(wallet)`. Because many wallets are tested, we apply **Benjamini–Hochberg FDR** control and report both raw and FDR survivor counts.
+Each wallet receives a **Brier score** on its positions: mean (p − y)², where p is the entry-implied probability of the bought token and y∈{0,1} is whether it won. We then test each wallet against a **luck null**: holding its entry prices pᵢ fixed, redraw outcomes yᵢ* ~ Bernoulli(pᵢ) 10,000 times and recompute the score, the distribution of a wallet with *no skill beyond the market price*. The empirical p-value is Laplace-smoothed: (#{null ≤ observed} + 1)/(n_boot + 1). Each wallet's RNG is seeded deterministically from `config.seed ⊕ blake2b(wallet)`. Because many wallets are tested, we apply **Benjamini–Hochberg FDR** control and report both raw and FDR survivor counts.
 
 The Bernoulli-price null is deliberately strict: it subsumes the favorite-buyer fallacy. Buying at 0.84 and winning 84% of the time is *exactly* what the null does, so it earns no significance.
 
@@ -74,7 +76,7 @@ The result is not marginal. Across 151 tested wallets the **minimum p-value was 
 
 ---
 
-## 4. Study 2 — Live forward mirror experiment
+## 4. Study 2: Live forward mirror experiment
 
 ### 4.1 Selection (an explicit R2 deviation)
 
@@ -82,9 +84,9 @@ Because Study 1 left an empty watchlist, a forward confirmatory test of "skilled
 
 ### 4.2 Capture and mark-to-market
 
-Over a single window (2026-06-07 20:04 UTC → 2026-06-08 08:04 UTC; nominally a 6-hour evening session, extended to 12h), an on-demand puller recorded **every** trade (BUY and SELL) the 10 wallets made in live binary markets. Each trade is normalized to an equivalent opening **long** (a SELL of token k at p is copied as a long of the complement at 1−p) — i.e. we copy the *action*, acknowledging that a SELL may be profit-taking rather than a fresh view. For each captured position we reconstruct, from `/prices-history`, the mid of both outcome tokens at entry and at each elapsed hour N; horizons past resolution settle to 0/1 (Gamma). The **strategy leg** is the copied long; the **benchmark leg** is the favorite-at-entry token; the two share entry timing and exit rule and differ only in side (R5).
+Over a single window (2026-06-07 20:04 UTC → 2026-06-08 08:04 UTC; nominally a 6-hour evening session, extended to 12h), an on-demand puller recorded **every** trade (BUY and SELL) the 10 wallets made in live binary markets. Each trade is normalized to an equivalent opening **long** (a SELL of token k at p is copied as a long of the complement at 1−p), i.e. we copy the *action*, acknowledging that a SELL may be profit-taking rather than a fresh view. For each captured position we reconstruct, from `/prices-history`, the mid of both outcome tokens at entry and at each elapsed hour N; horizons past resolution settle to 0/1 (Gamma). The **strategy leg** is the copied long; the **benchmark leg** is the favorite-at-entry token; the two share entry timing and exit rule and differ only in side (R5).
 
-Returns are computed gross and then collapsed — as in Study 1 — to **one position per (wallet, market, side)** before aggregation, then clustered by wallet. All marks were reconstructed from server-side history with **zero missing** (no horizon was silently filled).
+Returns are computed gross and then collapsed, as in Study 1, to **one position per (wallet, market, side)** before aggregation, then clustered by wallet. All marks were reconstructed from server-side history with **zero missing** (no horizon was silently filled).
 
 ### 4.3 Sample
 
@@ -114,11 +116,11 @@ Edge-decay curve at window end (gross of spread; one position per wallet/market/
 
 Three observations decide the interpretation:
 
-1. **Clustering changes everything.** Clustered by *wallet* (n=4) the edge looks significant at 1h and 7h (p=0.006). But with only four wallets, that p-value reduces to "all four happen to share a sign" — a four-flip coin test, not evidence about a population. Clustered by *market* (the correct independent unit, n≈200–340), **every horizon's 95% CI includes zero**; the smallest by-market p is 0.061 (7h), never below 0.05. The honest reading is **no significant edge**.
+1. **Clustering changes everything.** Clustered by *wallet* (n=4) the edge looks significant at 1h and 7h (p=0.006). But with only four wallets, that p-value reduces to "all four happen to share a sign", a four-flip coin test, not evidence about a population. Clustered by *market* (the correct independent unit, n≈200–340), **every horizon's 95% CI includes zero**; the smallest by-market p is 0.061 (7h), never below 0.05. The honest reading is **no significant edge**.
 
 2. **The edge is cohort-dependent and unstable.** The positive long-horizon edge (5–7h) is populated *only by the afternoon cohort*, the only trades aged that far. When a fresh batch of late-evening trades entered the short horizons, the 1–3h edge collapsed toward zero and 3h went **negative** (it had been +5.8% earlier in the run). A signal that flips sign as the sample composition changes is noise, not structure.
 
-3. **Both legs lose money.** At horizons ≥4h both the mirror and the favorite return roughly −15% to −28% *gross*. The experiment never identifies a profitable strategy; at best it identifies that the mirror **loses slightly less** than mechanically buying the favorite. The deep negative returns reflect the dominance of in-game live sports markets that resolve to 0/1 within the window — buying *either* side at volatile mid-game prices was, on average, a losing proposition over these horizons.
+3. **Both legs lose money.** At horizons ≥4h both the mirror and the favorite return roughly −15% to −28% *gross*. The experiment never identifies a profitable strategy; at best it identifies that the mirror **loses slightly less** than mechanically buying the favorite. The deep negative returns reflect the dominance of in-game live sports markets that resolve to 0/1 within the window, buying *either* side at volatile mid-game prices was, on average, a losing proposition over these horizons.
 
 The large negative returns are **before** the modeled bid-ask spread. Under R6 the spread (0.5–5¢ full, widening near 0/1 and on thin contracts) would subtract a further round-trip cost from *both* legs and could only erode, never create, a mirror edge.
 
@@ -126,15 +128,15 @@ The large negative returns are **before** the modeled bid-ask spread. Under R6 t
 
 ## 5. Discussion
 
-The two studies triangulate to the same answer from independent directions. Study 1 asks, with full rigor and a large sample, whether *any* wallet demonstrates calibration skill beyond the market price; the answer is an unambiguous no. Study 2 asks, with a relaxed and practical selection rule, whether naively copying current winners pays in real time; the answer is a fragile, statistically-insignificant, gross-of-cost "barely, and only relative to an also-losing benchmark."
+The two studies triangulate to the same answer from independent directions. Study 1 asks, with a large sample, whether *any* wallet demonstrates calibration skill beyond the market price; the answer is an unambiguous no. Study 2 asks, with a relaxed and practical selection rule, whether naively copying current winners pays in real time; the answer is a fragile, statistically-insignificant, gross-of-cost "barely, and only relative to an also-losing benchmark."
 
-This convergence is the substantive result. It is **evidence consistent with short-horizon efficiency** of these markets: by the time a trade is observable, its information is already in the price, so neither selecting on past calibration nor copying current winners yields a robust edge. We state the asymmetry of this inference explicitly (interpretation is one-directional): an edge ≈ 0 is *consistent with* efficiency but does **not prove** it — the copy rule may simply be weak, the window short, or the candidate pool too small. We do **not** claim to have proven the markets efficient; we claim to have **failed to reject** efficiency under two reasonable strategies, which is a meaningful negative result.
+This convergence is the substantive result. It is **evidence consistent with short-horizon efficiency** of these markets: by the time a trade is observable, its information is already in the price, so neither selecting on past calibration nor copying current winners yields an edge. We state the asymmetry of this inference explicitly (interpretation is one-directional): an edge ≈ 0 is *consistent with* efficiency but does **not prove** it, the copy rule may simply be weak, the window short, or the candidate pool too small. We do **not** claim to have proven the markets efficient; we claim to have **failed to reject** efficiency under two reasonable strategies, which is a meaningful negative result.
 
 ---
 
 ## 6. Limitations
 
-- **R7 — Wallet ≠ person.** Mirrored wallets may be bots, market-makers, or copy-traders; "skill" is a property of an address, not an identity.
+- **R7: Wallet ≠ person.** Mirrored wallets may be bots, market-makers, or copy-traders; "skill" is a property of an address, not an identity.
 - **Study 2 selection (R2 deviation).** Leaderboard/PnL selection is exploratory and survivorship-prone (today's leaderboard is conditioned on having recently won).
 - **Tiny effective N.** Study 2 inference rests on 3–4 active wallets over a single session; the by-wallet CIs are not trustworthy and the by-market CIs are wide.
 - **Short, non-representative window.** ~12 hours, dominated by same-day live sports markets; results may not generalize to politics, crypto, or longer horizons.
@@ -147,11 +149,11 @@ This convergence is the substantive result. It is **evidence consistent with sho
 
 ## 7. Conclusion
 
-Across a rigorous historical luck filter (151 wallets, **zero** survivors) and a live forward mirror experiment (5,854 trades, edge statistically indistinguishable from zero once clustered correctly, and negative in absolute gross terms), **we find no robust, exploitable mirror-trading edge over a buy-the-favorite benchmark on Polymarket at short horizons.** The most defensible reading is that these markets price observable trading information efficiently enough that neither past-calibration selection nor copy-the-winner selection beats the favorite after honest accounting. This is a clean null — and, by the standard set at the outset, a successful result.
+Across a leakage-controlled historical luck filter (151 wallets, **zero** survivors) and a live forward mirror experiment (5,854 trades, edge statistically indistinguishable from zero once clustered correctly, and negative in absolute gross terms), **we find no exploitable mirror-trading edge over a buy-the-favorite benchmark on Polymarket at short horizons.** The most plausible reading is that these markets price observable trading information efficiently enough that neither past-calibration selection nor copy-the-winner selection beats the favorite after accounting for costs and clustering. This is a clean null.
 
 ---
 
-## Appendix A — Reproducibility
+## Appendix A: Reproducibility
 
 - **Single source of truth:** `config.py` (windows, floors, `n_bootstrap=10,000`, `seed=20260602`, spread presets). Every stochastic step takes the seed explicitly; nothing reads wall-clock for results.
 - **Study 1 pipeline:** candidate discovery and the position-collapsed luck filter (`notes/_discover.py`, `notes/_luckfilter.py`, `notes/_diag.py`) over the cached Gamma/Data pulls; scorer and null in `polymirror/scorer.py` + `polymirror/stats.py`.
@@ -159,7 +161,7 @@ Across a rigorous historical luck filter (151 wallets, **zero** survivors) and a
 - **Charting outputs (`data/forward/`):** `positions.csv` (one row per trade), `marks_long.csv` (one row per trade × horizon, with strat/bench/edge returns), `edge_curve.csv` (point edge curve), `edge_curve_final.csv` (edge curve with bootstrap CIs under both clusterings).
 - **Inference:** clustered bootstrap (`bootstrap_mean_ci`, `bootstrap_two_sided_p`) and Benjamini–Hochberg (`benjamini_hochberg`) in `polymirror/stats.py`, all seeded.
 
-## Appendix B — Key parameters
+## Appendix B: Key parameters
 
 ```
 train/test split        2025-01-01 → 2025-09-01 → 2026-01-01  (R1; Study 1 universe scoped to avoid the CTF V2 migration)

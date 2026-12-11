@@ -1,8 +1,8 @@
-# Phase-1 Vertical Slice — Report
+# Phase-1 Vertical Slice: Report
 
 > Stage: end-to-end slice (client → pull → resolve → join → verify → parquet).
 > Read-only historical backtest only (R0). Ran clean on 2026-06-02 with
-> `./.venv/Scripts/python.exe phase1_slice.py`.
+> `python phase1_slice.py`.
 
 ## Market
 
@@ -25,7 +25,7 @@ The winning index is **derived** from the Gamma settled `outcomePrices` (index o
 | distinct proxyWallets | **3101** |
 | null counts (price/timestamp/side/outcome_index) | `{price:0, timestamp:0, side:0, outcome_index:0}` |
 | all rows have price/ts/side/idx | **True** |
-| resolution-join coverage | **100.0000%** (4000/4000) — ASSERTED |
+| resolution-join coverage | **100.0000%** (4000/4000): ASSERTED |
 | winning outcomeIndex | **1** (label `"No"`) |
 | side breakdown | BUY 3102 / SELL 898 |
 | won breakdown | won=1: 3626 / won=0: 374 |
@@ -64,7 +64,7 @@ observable window (offsets 0/1000/2000/3000); paging at the smaller `config.http
 The winning side's mean entry price (0.9988) is far higher than the losing side's (0.0011),
 as expected when prices are informative: by the observable window (Mar 2025) the Raptors'
 elimination was near-certain, so "No" traded near 1.00 and "Yes" near 0.00. This is reported
-for sanity, not asserted (a defensible result does not depend on it).
+for sanity, not asserted (the result does not depend on it).
 
 > Caveat: this slice attaches the realized winner to **every** row regardless of side. The
 > downstream mirror strategy restricts to BUY entries (see `polymirror/schema.py` outcome
@@ -72,13 +72,13 @@ for sanity, not asserted (a defensible result does not depend on it).
 
 ## Artifacts
 
-- `data/cache/phase1_trades.parquet` — 4000 rows × 15 cols (resolved schema + labels).
-- `data/cache/phase1_summary.json` — machine-readable summary of the above.
-- `data/cache/polyapi/*.json` — on-disk request cache (re-runs hit cache, no re-pull;
+- `data/cache/phase1_trades.parquet`, 4000 rows × 15 cols (resolved schema + labels).
+- `data/cache/phase1_summary.json`, machine-readable summary of the above.
+- `data/cache/polyapi/*.json`, on-disk request cache (re-runs hit cache, no re-pull;
   verified 4000-record re-pull in 0.018 s with zero network calls).
 
 ## Files written this stage
 
-- `polymirror/polyapi.py` — Gamma+Data+CLOB read-only client (pagination, backoff, cache).
-- `phase1_slice.py` — the end-to-end slice runner.
-- `notes/phase1_slice_report.md` — this report.
+- `polymirror/polyapi.py`, Gamma+Data+CLOB read-only client (pagination, backoff, cache).
+- `phase1_slice.py`, the end-to-end slice runner.
+- `notes/phase1_slice_report.md`, this report.

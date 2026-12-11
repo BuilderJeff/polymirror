@@ -1,6 +1,6 @@
-"""smoke_test.py — fast end-to-end sanity check of the polymirror foundation.
+"""smoke_test.py: fast end-to-end sanity check of the polymirror foundation.
 
-Run:  ./.venv/Scripts/python.exe smoke_test.py
+Run:  python smoke_test.py
 Exits non-zero if any check fails. Safe & read-only: only GETs public APIs.
 
 Checks, in order:
@@ -8,7 +8,7 @@ Checks, in order:
   B. config.py imports, validates, exposes the spread presets
   C. polymirror package imports
   D. all three Polymarket APIs reachable + the fields the project depends on are present
-  E. polyapi.py client (if the Phase-1 swarm has written it yet) imports & does a tiny call
+  E. polyapi.py client imports & does a tiny call
 """
 from __future__ import annotations
 import sys, json, time, importlib, urllib.request
@@ -83,12 +83,12 @@ def d_clob():
     return "HTTP 200; /markets returns data[]"
 check("D3. CLOB /markets", d_clob)
 
-# --- E. polyapi client (only once the swarm has written it) ------------------
+# --- E. polyapi client (skipped if polyapi.py is absent) ------------------
 def e_polyapi():
     try:
         import polymirror.polyapi as papi  # noqa
     except ModuleNotFoundError:
-        return "SKIP — polyapi.py not written yet (swarm in progress)"
+        return "SKIP, polyapi.py not found"
     fns = [n for n in ("get_trades", "get_market_gamma") if hasattr(papi, n)]
     return f"polyapi imports; helpers found: {fns or 'none (check names)'}"
 check("E. polyapi client import", e_polyapi)

@@ -1,4 +1,4 @@
-"""test_stats.py — adversarial unit tests for polymirror.stats.
+"""test_stats.py: unit tests for polymirror.stats.
 
 Every expected value is computed BY HAND in the test (or with the stdlib `math`
 module), never by re-deriving it from the function under test. Tolerances are used
@@ -23,10 +23,10 @@ from polymirror.stats import (
 
 
 # --------------------------------------------------------------------------- #
-# Brier score — mean (p - y)^2                                                 #
+# Brier score, mean (p - y)^2                                                 #
 # --------------------------------------------------------------------------- #
 def test_brier_single_miss_equals_squared_error():
-    # Arrange: bought a token at p=0.2 that lost (y=0)? No — y=1 means token won.
+    # Arrange: bought a token at p=0.2 that lost (y=0)? No, y=1 means token won.
     # p=0.2, y=1 -> (0.2 - 1)^2 = 0.64
     # Act / Assert
     assert brier_score([0.2], [1]) == pytest.approx(0.64)
@@ -58,7 +58,7 @@ def test_brier_lower_is_better_for_calibrated_longshot_winner():
 
 
 # --------------------------------------------------------------------------- #
-# Log score — mean negative log-likelihood, clipped                           #
+# Log score, mean negative log-likelihood, clipped                           #
 # --------------------------------------------------------------------------- #
 def test_log_score_coinflip_equals_ln2():
     assert log_score([0.5], [1]) == pytest.approx(-math.log(0.5))
@@ -227,7 +227,7 @@ def test_bootstrap_p_symmetric_under_sign_flip():
 
 
 # --------------------------------------------------------------------------- #
-# make_rng — seeded, reproducible Generator (R8)                              #
+# make_rng: seeded, reproducible Generator (R8)                              #
 # --------------------------------------------------------------------------- #
 def test_make_rng_returns_numpy_generator():
     assert isinstance(make_rng(0), np.random.Generator)

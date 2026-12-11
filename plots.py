@@ -1,6 +1,6 @@
-"""plots.py — render the research figures from the CSVs run.py writes.
+"""plots.py: render the research figures from the CSVs run.py writes.
 
-    ./.venv/Scripts/python.exe plots.py
+    python plots.py
 
 Produces:
     results/decay_curve.png        edge = strategy - benchmark vs holding horizon N,

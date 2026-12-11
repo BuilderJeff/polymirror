@@ -1,4 +1,4 @@
-"""phase1_slice.py — Phase-1 vertical slice: one resolved market, end to end.
+"""phase1_slice.py: Phase-1 vertical slice: one resolved market, end to end.
 
 R0: read-only historical backtest. No keys, no live trades, no funded wallet.
 
@@ -7,16 +7,16 @@ below, winning_index=1 → "No"):
 
   1. Pull the FULL observable wallet-level TRADE history (paginate to completion).
   2. Pull the Gamma resolution and DERIVE the winning outcomeIndex from the settled
-     outcomePrices (never hard-code it — the market-finder's 1 is only a cross-check).
+     outcomePrices (never hard-code it, the market-finder's 1 is only a cross-check).
   3. Join each trade to its realized outcome:
        won = 1 if the trade's bought outcomeIndex == winning_index else 0.
      For this slice we attach the realized winner to EVERY row regardless of side;
      downstream phases restrict to BUY entries (see schema.py outcome semantics).
   4. Write data/cache/phase1_trades.parquet.
-  5. VERIFY + ASSERT (the resolution join MUST cover 100% of rows — a wrong/partial
+  5. VERIFY + ASSERT (the resolution join MUST cover 100% of rows, a wrong/partial
      join silently inverts returns, the single most dangerous bug here).
 
-Run:  ./.venv/Scripts/python.exe phase1_slice.py
+Run:  python phase1_slice.py
 """
 from __future__ import annotations
 
@@ -86,7 +86,7 @@ def join_resolution(df: pd.DataFrame, res: "polyapi.ResolutionInfo") -> pd.DataF
     this slice we record price as entry_prob uniformly (downstream uses BUY rows).
     """
     if res.winning_index is None:
-        raise RuntimeError("market is not resolved — cannot attach a realized winner.")
+        raise RuntimeError("market is not resolved, cannot attach a realized winner.")
     out = df.copy()
     out[S.WINNING_INDEX] = int(res.winning_index)
     out[S.WON] = (out[S.OUTCOME_INDEX] == int(res.winning_index)).astype("Int64")
@@ -114,7 +114,7 @@ def main() -> int:
     assert res.resolved, "market did not parse as resolved (closed + settled 0/1 prices)"
     assert res.winning_index == EXPECTED_WINNING_INDEX, (
         f"derived winning_index {res.winning_index} != market-finder "
-        f"{EXPECTED_WINNING_INDEX} — investigate before trusting the join."
+        f"{EXPECTED_WINNING_INDEX}, investigate before trusting the join."
     )
 
     # --- 3. build + join ----------------------------------------------------
@@ -147,7 +147,7 @@ def main() -> int:
         f"nulls in critical columns (silent-corruption risk): {null_counts}"
     )
     assert covered == total_trades, (
-        f"resolution join covered {covered}/{total_trades} rows — MUST be 100%. "
+        f"resolution join covered {covered}/{total_trades} rows, MUST be 100%. "
         "A partial/wrong join silently inverts realized returns (R1/schema contract)."
     )
 
@@ -186,7 +186,7 @@ def main() -> int:
           f"{mean_entry_winning_side:.4f}  (n={int(win_mask.sum())})")
     print(f"[PRICE] mean entry price, LOSING side ................. "
           f"{mean_entry_losing_side:.4f}  (n={int((~win_mask).sum())})")
-    print("[PRICE] (reported, NOT asserted — informative if prices are calibrated)")
+    print("[PRICE] (reported, NOT asserted, informative if prices are calibrated)")
 
     # --- 4. write parquet ---------------------------------------------------
     OUT_PARQUET.parent.mkdir(parents=True, exist_ok=True)

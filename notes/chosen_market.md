@@ -1,4 +1,4 @@
-# Chosen Market — Vertical Slice
+# Chosen Market: Vertical Slice
 
 > Stage: market finder (feeds the slice stage). Read-only data collection only (R0).
 > Selected on 2026-06-02 from a Gamma universe of the 1,500 highest-volume **closed** markets.
@@ -18,7 +18,7 @@
 | binary (2 outcomes) | yes |
 | umaResolutionStatus | `resolved` |
 | endDate (nominal) | `2025-06-23T12:00:00Z` |
-| closedTime (actual) | `2025-04-02 06:13:03+00` (early resolution — team eliminated) |
+| closedTime (actual) | `2025-04-02 06:13:03+00` (early resolution: team eliminated) |
 | negRisk | `true` (per-team slice of the "2025 NBA Finals winner" event) |
 | volumeNum (USDC) | ~154,220,300 |
 | clobTokenIds | `["86152833...214927", "23538341...222978"]` |
@@ -34,7 +34,7 @@ the qualities the downstream backtest actually needs:
 2. **Wide temporal span in the observable window:** the trade records span **22.2 days**
    (2025-03-09 → 2025-03-31). This matters for R1 (a clean, non-degenerate temporal
    train/test split). By contrast, the Fed/Iran candidates of similar dollar volume had
-   their last 4,000 trades compressed into **under 1–4 days** of last-minute volume — a
+   their last 4,000 trades compressed into **under 1–4 days** of last-minute volume, a
    poor basis for a training window.
 3. **Clean early settlement well before the CTF migration boundary** (~2026-04-28, spec §9).
    The entire observable trade window (Mar 2025) and resolution (Apr 2025) sit far from that

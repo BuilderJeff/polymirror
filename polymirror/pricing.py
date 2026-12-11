@@ -1,4 +1,4 @@
-"""pricing.py — the historical price series, reconstructed from TRADE PRINTS.
+"""pricing.py: the historical price series, reconstructed from TRADE PRINTS.
 
 WHY THIS EXISTS (Phase 1 finding, see notes/api_schema.md)
 ----------------------------------------------------------
@@ -9,8 +9,8 @@ durable historical signal we already hold is the stream of executed TRADE PRINTS
 that polyapi.get_trades() pulls and caches.
 
 A print of token k at price p is a revealed market quote: at that instant the mid of
-token k is ~= p, and — because a binary market's two tokens are arbitrage-free
-complements — the mid of token 1-k is ~= 1-p. We therefore canonicalise EVERYTHING
+token k is ~= p, and, because a binary market's two tokens are arbitrage-free
+complements, the mid of token 1-k is ~= 1-p. We therefore canonicalise EVERYTHING
 to the implied mid of OUTCOME_INDEX 0:
 
     mid0 = price          if outcome_index == 0
@@ -22,7 +22,7 @@ is the value of the MOST RECENT print AT OR BEFORE ts (a right-continuous step /
 observation carried forward), which is the only non-leaking estimate available: we
 never peek at a print that has not happened yet (R1).
 
-This module is pure pandas/numpy and fully deterministic — no I/O, no wall-clock, no
+This module is pure pandas/numpy and fully deterministic, no I/O, no wall-clock, no
 RNG. It produces exactly the `PriceLookup = (condition_id, outcome_index, ts) -> float|None`
 callable and the `resolution_ts` dict that simulator.py consumes.
 """
@@ -98,7 +98,7 @@ def make_price_lookup(trades_df: pd.DataFrame) -> PriceLookup:
     implied mid of that token at the MOST RECENT print at or before ``ts``:
 
       * ``None`` if the market is unknown, or ``ts`` precedes the first print for it
-        (we never extrapolate backwards — that would be marking against a quote that
+        (we never extrapolate backwards, that would be marking against a quote that
         did not yet exist).
       * for ``outcome_index == 0`` the carried-forward ``mid0``;
       * for ``outcome_index == 1`` its complement ``1 - mid0``.
@@ -151,7 +151,7 @@ def resolution_ts_map(
     Accepts either a DataFrame or an iterable of mapping-like market records. The
     settlement instant is the Gamma ``closedTime`` (the ACTUAL resolution time), looked
     up under any of: ``closed_time_unix``, ``closedTime``, ``resolution_ts``,
-    ``closed_time`` — and coerced to unix seconds via ``leakage.to_unix`` (ISO strings
+    ``closed_time``, and coerced to unix seconds via ``leakage.to_unix`` (ISO strings
     ending ``Z`` or ``+00`` are handled). The condition id is read from ``condition_id``
     (schema) or ``conditionId`` (raw Gamma).
 

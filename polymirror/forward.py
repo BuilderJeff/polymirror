@@ -1,24 +1,24 @@
-"""forward.py — LIVE FORWARD mirror-trading collector (read-only, R0).
+"""forward.py: LIVE FORWARD mirror-trading collector (read-only, R0).
 
 This is the go-forward counterpart to the historical backtest. A scheduled job calls
 `run_once()` every ~15 min. Each cycle:
 
-  1. CAPTURE  — pull each watchlist wallet's NEW BUY entries since the last poll
+  1. CAPTURE:  pull each watchlist wallet's NEW BUY entries since the last poll
                 (`/activity` honours start/end), recording the executable entry price,
                 the live CLOB mids of BOTH outcome tokens at capture, and the
-                FAVORITE-at-entry (the side with mid > 0.5) — never with hindsight (R4).
-  2. MARK     — for every open capture, as each holding horizon N ∈ {0,1,6,24,48}h
+                FAVORITE-at-entry (the side with mid > 0.5), never with hindsight (R4).
+  2. MARK:     for every open capture, as each holding horizon N ∈ {0,1,6,24,48}h
                 falls due, record the live mid of both tokens (strategy leg = the bought
                 token; benchmark leg = the favorite token). Marks land within one poll
                 interval of the true horizon (a documented ±15-min granularity).
-  3. SETTLE   — if the market resolved, marks at/after the settlement settle to 0/1
+  3. SETTLE:   if the market resolved, marks at/after the settlement settle to 0/1
                 (the book is gone, so no live mid exists); earlier horizons we failed to
-                catch are recorded as "missed" — a gap is logged, never silently filled.
-  4. CLOSE    — a capture finalises once 48h have elapsed or it is fully resolved+marked.
+                catch are recorded as "missed", a gap is logged, never silently filled.
+  4. CLOSE:    a capture finalises once 48h have elapsed or it is fully resolved+marked.
 
 State is a single JSON doc under data/forward/ keyed by transactionHash (idempotent: a
 re-poll never double-captures). Strategy and benchmark share entry timing, horizons and
-the (later, modelled) cost model and differ ONLY in which side is bought — that isolation
+the (later, modelled) cost model and differ ONLY in which side is bought, that isolation
 is the experiment (R5). Costs are applied at ANALYSIS time (forward_report.py), per preset.
 """
 from __future__ import annotations
@@ -38,7 +38,7 @@ from polymirror.polyapi import PolyClient, resolution_from_gamma
 _FORWARD_DIR = Path(__file__).resolve().parents[1] / "data" / "forward"
 STATE_PATH = _FORWARD_DIR / "state.json"
 RUNLOG_PATH = _FORWARD_DIR / "runs.log"
-WATCHLIST_PATH = Path(__file__).resolve().parents[1] / "notes" / "_watchlist_leaderboard.csv"
+WATCHLIST_PATH = Path(__file__).resolve().parents[1] / "data" / "watchlist.csv"
 
 # First-run / poll overlap: look back this far so back-to-back polls never drop an entry
 # that landed right on the boundary (dedupe by txhash absorbs the overlap).
@@ -83,7 +83,7 @@ def load_watchlist(path: Path = WATCHLIST_PATH) -> list[dict]:
     """Read the wallet watchlist CSV (rank,lb_rank,wallet,name,...). Wallet col required."""
     import csv
     if not path.exists():
-        raise FileNotFoundError(f"watchlist not found: {path} (run notes/_leaderboard_watchlist.py)")
+        raise FileNotFoundError(f"watchlist not found: {path} (run scripts/leaderboard_watchlist.py)")
     out = []
     with path.open(encoding="utf-8") as f:
         for row in csv.DictReader(f):
@@ -134,7 +134,7 @@ def _favorite_index(outcome_index: int, mid_bought: Optional[float],
 
 
 # --------------------------------------------------------------------------- #
-# Step 1 — capture new BUY entries
+# Step 1, capture new BUY entries
 # --------------------------------------------------------------------------- #
 def capture_new_entries(cli: PolyClient, watchlist: list[dict], state: dict,
                         now: int, market_cache: dict, mid_cache: dict) -> int:
@@ -170,7 +170,7 @@ def capture_new_entries(cli: PolyClient, watchlist: list[dict], state: dict,
                 continue
             toks = _market_tokens(cli, cond, market_cache)
             if not toks:
-                continue  # non-binary or unfetchable market — out of scope
+                continue  # non-binary or unfetchable market, out of scope
             tok_bought, tok_other = toks[oi], toks[1 - oi]
             mid_b = _mid(cli, tok_bought, mid_cache)
             mid_o = _mid(cli, tok_other, mid_cache)
@@ -198,7 +198,7 @@ def capture_new_entries(cli: PolyClient, watchlist: list[dict], state: dict,
 
 
 # --------------------------------------------------------------------------- #
-# Steps 2-4 — mark open captures at due horizons; settle; close
+# Steps 2-4, mark open captures at due horizons; settle; close
 # --------------------------------------------------------------------------- #
 def update_marks(cli: PolyClient, state: dict, now: int, cfg: Config,
                  market_cache: dict, mid_cache: dict) -> dict:
@@ -267,7 +267,7 @@ def update_marks(cli: PolyClient, state: dict, now: int, cfg: Config,
                               "at_ts": now, "source": "settle"}
                 stats["settled"] += 1
             else:
-                # No live book and not (yet) flagged resolved — genuine gap, logged not faked.
+                # No live book and not (yet) flagged resolved, genuine gap, logged not faked.
                 marks[key] = {"bought": None, "other": None, "at_ts": now, "source": "missed"}
                 stats["missed"] += 1
 

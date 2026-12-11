@@ -1,4 +1,4 @@
-"""ingest.py — Phase 3: build the canonical master trade frame for a UNIVERSE.
+"""ingest.py: Phase 3: build the canonical master trade frame for a UNIVERSE.
 
 R0: read-only historical backtest. No keys, no live trades, no funded wallet.
 
@@ -16,7 +16,7 @@ PIPELINE (ingest_universe)
      records). Markets with <50 trades are SKIPPED and logged. Each raw /trades dict
      is mapped onto the canonical schema columns and the resolution is attached from
      the universe record (winning_index + closed_time_unix derived at list time from
-     the settled outcomePrices — never trusted blindly: we ASSERT the join covers
+     the settled outcomePrices, never trusted blindly: we ASSERT the join covers
      100% of the market's rows, winning_index in {0,1}, no nulls). A market that
      fails any per-market check is DROPPED and logged.
   3. concat all kept markets -> master DataFrame; schema.validate_trades(resolved=
@@ -25,7 +25,7 @@ PIPELINE (ingest_universe)
   4. PRINT a summary: markets kept/dropped, n_trades, distinct wallets, global date
      span, and counts of markets resolving pre- vs post- cfg.train_end.
 
-Run:  ./.venv/Scripts/python.exe -m polymirror.ingest
+Run:  python -m polymirror.ingest
 """
 from __future__ import annotations
 
@@ -144,7 +144,7 @@ def _normalize_market_trades(trades: list[dict], market: dict) -> pd.DataFrame:
 def _assert_market_join(df: pd.DataFrame, market: dict) -> None:
     """Assert the resolution join covered 100% of one market's rows, else raise.
 
-    A wrong/partial join silently inverts realized returns — the single most
+    A wrong/partial join silently inverts realized returns, the single most
     dangerous bug in this project (schema.py docstring). We require: winning_index in
     {0,1}; no nulls in winning_index / won / the trade-critical columns; and won
     consistent with (outcome_index == winning_index) on every row.
@@ -279,7 +279,7 @@ def ingest_universe(
 
     if not frames:
         raise RuntimeError(
-            "no markets survived ingestion — nothing to write. "
+            "no markets survived ingestion, nothing to write. "
             f"({len(universe)} listed, {len(dropped_reasons)} dropped/skipped)"
         )
 

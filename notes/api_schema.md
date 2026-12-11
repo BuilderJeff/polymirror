@@ -1,11 +1,11 @@
-# Polymarket API Schema — Empirical Contract (probed 2026-06-02)
+# Polymarket API Schema: Empirical Contract (probed 2026-06-02)
 
 > All findings below are **empirical**, obtained by firing real requests today and inspecting
 > live responses. APIs drift; re-run the probe scripts to re-verify.
 >
 > Probe scripts (read-only, cache under `data/cache/`):
-> - `data/probe_data_api.py` — Data API `/trades` + `/activity`
-> - `data/probe_clob_rate.py` — CLOB `/book` `/spread` `/midpoint` `/prices-history` + rate-limit burst
+> - `data/probe_data_api.py`, Data API `/trades` + `/activity`
+> - `data/probe_clob_rate.py`, CLOB `/book` `/spread` `/midpoint` `/prices-history` + rate-limit burst
 >
 > Hosts:
 > - Gamma `https://gamma-api.polymarket.com`
@@ -23,7 +23,7 @@
 
 `GET https://data-api.polymarket.com/trades`
 
-Returns a **flat JSON array** of trade records (NOT an envelope). `user` is **optional** — with no
+Returns a **flat JSON array** of trade records (NOT an envelope). `user` is **optional**, with no
 `user` it returns the global recent-trades firehose.
 
 ### 1.1 Fields (every field in a real record, with type + meaning)
@@ -71,7 +71,7 @@ Example record (`data/cache/example_trade.json`):
 | `outcomeIndex` | int | index into the market's `outcomes[]` array (0 or 1 for binary). |
 | `name` / `pseudonym` / `bio` | str | trader profile (often empty). |
 | `profileImage` / `profileImageOptimized` | str | avatar URLs (often empty). |
-| `transactionHash` | str | on-chain tx hash. **Best per-record dedup key** (timestamp alone collides — many trades share a second). |
+| `transactionHash` | str | on-chain tx hash. **Best per-record dedup key** (timestamp alone collides: many trades share a second). |
 
 ### 1.2 Query parameter behaviour (empirically tested)
 
@@ -93,7 +93,7 @@ Example record (`data/cache/example_trade.json`):
 
 > **CRITICAL for this project:** `start`/`end` are **silently ignored on `/trades`**. Time-windowing
 > for the train/test split (R1) must be done **client-side** by filtering on `timestamp`,
-> **OR** use `/activity` instead (which *does* honour `start`/`end` — see §2).
+> **OR** use `/activity` instead (which *does* honour `start`/`end`, see §2).
 
 ### 1.3 Pagination (the real mechanism)
 
@@ -103,7 +103,7 @@ Example record (`data/cache/example_trade.json`):
 - `offset` paginates correctly: consecutive pages do **not** overlap (verified by transactionHash sets).
 - **Hard offset ceiling: `offset > 3000` → HTTP 400** `{"error":"max historical activity offset of 3000 exceeded"}`.
   - Practical consequence: via offset you can retrieve at most **offset 0..3000 + limit 1000 ≈ the most-recent ~4000 records** of a wallet. Older history is **unreachable by offset alone**.
-  - **Termination rule:** stop when `len(page) < limit`. Do **NOT** rely on an empty page — at/near the data boundary the API can return a clamped trailing record rather than `[]`, and past offset 3000 it 400s.
+  - **Termination rule:** stop when `len(page) < limit`. Do **NOT** rely on an empty page: at/near the data boundary the API can return a clamped trailing record rather than `[]`, and past offset 3000 it 400s.
 
 > **For wallets with > ~4000 trades** you cannot page the full history with offset. Options:
 > (a) use `/activity` with `start`/`end` windows (which are honoured), or
@@ -143,7 +143,7 @@ Example `TRADE` activity row (`data/cache/example_activity.json`): same keys as 
 
 - **Default sort = timestamp DESCENDING.**
 - **`start`/`end` ARE respected on `/activity`** (unlike `/trades`). This is the recommended endpoint
-  for time-windowed wallet history — combine `type=TRADE` + `start`/`end` to walk a wallet's trade
+  for time-windowed wallet history, combine `type=TRADE` + `start`/`end` to walk a wallet's trade
   history within the training/test window without the client-side filtering /trades requires.
 
 > **Endpoint choice for this project:** prefer **`/activity?user=&type=TRADE&start=&end=`** for
@@ -152,19 +152,19 @@ Example `TRADE` activity row (`data/cache/example_activity.json`): same keys as 
 
 ---
 
-## 3. Gamma `/markets` and `/markets/{id}` — resolution detection
+## 3. Gamma `/markets` and `/markets/{id}`: resolution detection
 
 ### 3.1 Listing: `GET /markets`
 Returns a flat array. Default scope **excludes closed markets**. Useful query params (verified):
 `limit`, `offset`, `closed` (`true`/`false`), `active`, `order` (e.g. `volumeNum`, `volume24hr`),
 `ascending`, `condition_ids`.
 
-- **Pagination:** `offset` works (consecutive pages disjoint). Default order is unstable across calls —
+- **Pagination:** `offset` works (consecutive pages disjoint). Default order is unstable across calls,
   pass `order=` + `ascending=` for deterministic paging.
 - **`condition_ids` filter quirk:** filtering a **resolved** market by `condition_ids` returns **n=0
   unless you also pass `closed=true`** (because the default scope hides closed markets). With
   `condition_ids=<cond>&closed=true` → exactly 1 match. Note the param is `condition_ids`; misspellings
-  (`conditionId`, `conditionIds`) are **silently ignored** and return the default 20-market list — a
+  (`conditionId`, `conditionIds`) are **silently ignored** and return the default 20-market list, a
   dangerous false positive. `slug` is **not** a working list filter (returns 0).
 
 ### 3.2 Single: `GET /markets/{numericId}`
@@ -194,25 +194,25 @@ Empirical evidence:
 
 **Flag caveats (do NOT use these for resolution):**
 - `active` stays **`true`** even after resolution (Trump market: `closed=true, active=true`). `active` ≠ "still trading".
-- `archived` was `false` on resolved markets too — not a reliable resolution signal.
+- `archived` was `false` on resolved markets too, not a reliable resolution signal.
 - `umaResolutionStatuses` is **unreliable**: empty `[]` on the fully-settled Trump market, yet `["proposed"]` on freshly-closed sports markets. **Use `closed` + `outcomePrices`, not UMA status.**
 - `resolvedBy` is an address (the resolver), present but not a boolean resolved flag.
 
 ### 3.5 Other useful market fields
-`enableOrderBook` (bool — required by `universe_require_order_book`), `acceptingOrders` (live trading open),
+`enableOrderBook` (bool, required by `universe_require_order_book`), `acceptingOrders` (live trading open),
 `volume`/`volumeNum`/`volume24hr`/`volumeClob` (USDC), `liquidity`/`liquidityNum`, `spread`/`bestBid`/`bestAsk`
 (live CLOB snapshot embedded in Gamma), `negRisk`, `endDate`/`endDateIso`, `createdAt`/`updatedAt`.
 
 ### 3.6 Multi-market event caveat
 Events (`GET /events`) can bundle **many** sub-markets. Example: "World Cup Winner" event →
 `negRisk=true`, **60 sub-markets**, each with its **own distinct conditionId** (Spain, England, ...).
-Each sub-market is an independent binary (Yes/No) market and must be treated separately — do **not**
+Each sub-market is an independent binary (Yes/No) market and must be treated separately, do **not**
 assume one conditionId per event. For binary-only universe (`universe_binary_only`), select on the
 **sub-market** level (`len(outcomes)==2`), not the event level.
 
 ---
 
-## 4. CLOB endpoints (current order-book state — live markets only)
+## 4. CLOB endpoints (current order-book state: live markets only)
 
 > All four require a **live, order-book-enabled** market. On a **resolved** market the book is gone:
 > `/book`, `/spread`, `/midpoint` all return **HTTP 404** `{"error":"No orderbook exists for the
@@ -241,7 +241,7 @@ assume one conditionId per event. For binary-only universe (`universe_binary_onl
 ```json
 {"spread": "0.001"}
 ```
-String. This is the **current** best-ask − best-bid. **R6 reminder:** this is a *current* snapshot only —
+String. This is the **current** best-ask − best-bid. **R6 reminder:** this is a *current* snapshot only,
 there is **no historical** spread feed, so the backtest spread remains a MODELLED assumption (see `config.py`).
 Use these reads only to *calibrate* the spread preset, never as historical observations.
 

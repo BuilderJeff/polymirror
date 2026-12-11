@@ -1,4 +1,4 @@
-"""leakage.py — the look-ahead-bias guard (rule R1, the most important rule).
+"""leakage.py: the look-ahead-bias guard (rule R1, the most important rule).
 
 assert_no_leakage() HARD-FAILS if any row used for wallet selection carries a
 timestamp at or after the training cutoff. It is called at every selection step in
@@ -63,7 +63,7 @@ def split_train_test(df: pd.DataFrame, train_end: TimeLike, test_start: TimeLike
     te = to_unix(train_end)
     ts = to_unix(test_start)
     if ts < te:
-        raise ValueError(f"R1: test_start ({ts}) < train_end ({te}) — windows overlap.")
+        raise ValueError(f"R1: test_start ({ts}) < train_end ({te}), windows overlap.")
     train = df[df[TIMESTAMP] < te].copy()
     test = df[df[TIMESTAMP] >= ts].copy()
     return train, test

@@ -1,9 +1,9 @@
-"""forward_collect.py — ONE poll cycle of the live forward mirror collector.
+"""forward_collect.py: ONE poll cycle of the live forward mirror collector.
 
 Invoked by the Windows Scheduled Task every ~15 min (and runnable by hand). Captures
 new watchlist BUYs, marks open positions at due horizons, settles resolved markets,
 and persists data/forward/state.json. Read-only against Polymarket (R0). Exit 0 always
-unless state cannot be persisted — a transient API hiccup must not kill the schedule.
+unless state cannot be persisted, a transient API hiccup must not kill the schedule.
 """
 from __future__ import annotations
 

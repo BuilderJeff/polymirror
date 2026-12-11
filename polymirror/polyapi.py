@@ -1,11 +1,11 @@
-"""polyapi.py — a small, robust read-only client for Polymarket's Gamma + Data + CLOB APIs.
+"""polyapi.py: a small read-only client for Polymarket's Gamma + Data + CLOB APIs.
 
 R0: HISTORICAL / READ-ONLY ONLY. This client issues GET requests against public,
 no-auth endpoints. It never signs anything, never needs a private key, never posts.
 
 Design goals (kept deliberately small, ~300 lines):
   * pagination over limit/offset that pulls ALL pages to completion (subject to the
-    Data API's documented hard ceilings — see below);
+    Data API's documented hard ceilings, see below);
   * exponential backoff with jitter on 429/5xx (config.http_*);
   * an on-disk JSON cache under data/cache/ keyed by endpoint + sorted params, so a
     given pull is fetched from the network exactly once (never re-pull);
@@ -48,7 +48,7 @@ GAMMA = "https://gamma-api.polymarket.com"
 DATA = "https://data-api.polymarket.com"
 CLOB = "https://clob.polymarket.com"
 
-# Data API pagination ceilings (empirical — notes/api_schema.md §1.3).
+# Data API pagination ceilings (empirical, notes/api_schema.md §1.3).
 _MAX_PAGE = 1000          # limit clamps to 1000
 _MAX_OFFSET = 3000        # offset > 3000 → HTTP 400
 
@@ -103,7 +103,7 @@ class PolyClient:
     @staticmethod
     def _write_cache(p: Path, data: Any) -> None:
         """Atomically persist `data` as JSON. BEST-EFFORT: a failed cache write must
-        never crash the run — the data was already fetched successfully and caching is
+        never crash the run, the data was already fetched successfully and caching is
         purely an optimisation (a missing entry is simply re-fetched next time).
 
         On Windows, antivirus/indexer real-time scanning intermittently holds a brief
@@ -130,7 +130,7 @@ class PolyClient:
                     except OSError:
                         pass  # best-effort cleanup; a stale temp can't block us (unique name)
                 time.sleep(0.15 * (attempt + 1))
-        # Exhausted retries: warn but DO NOT raise — correctness does not depend on cache.
+        # Exhausted retries: warn but DO NOT raise, correctness does not depend on cache.
         print(f"[polyapi] WARN: cache write failed for {p.name} ({last_err}); "
               f"continuing uncached.", file=sys.stderr)
 
@@ -141,7 +141,7 @@ class PolyClient:
     ) -> Any:
         """GET base+path with exponential backoff on 429/5xx. Caches successful JSON.
 
-        expect: 'list' | 'dict' | 'any' — validates the decoded JSON shape.
+        expect: 'list' | 'dict' | 'any', validates the decoded JSON shape.
         """
         cache_p = self._cache_path(host_tag, path, params)
         if use_cache:
@@ -255,7 +255,7 @@ class PolyClient:
         limit: int = _MAX_PAGE, use_cache: bool = False, **q: Any,
     ) -> list[dict]:
         """Per-wallet activity feed (`/activity?user=…`). Unlike `/trades`, this endpoint
-        HONOURS `start`/`end` (unix seconds) — see notes/api_schema.md §2 — so it is the
+        HONOURS `start`/`end` (unix seconds), see notes/api_schema.md §2, so it is the
         right tool for the live forward collector's incremental "what's new since the last
         poll" pulls. `user` is REQUIRED.
 
@@ -301,7 +301,7 @@ class PolyClient:
         """Current CLOB mid for one outcome token, or None if no live book.
 
         Returns float(mid) from `/midpoint?token_id=…`. A resolved/closed market has no
-        order book, so the endpoint may 404/400 or return an empty/garbled body — we treat
+        order book, so the endpoint may 404/400 or return an empty/garbled body, we treat
         ANY such failure as "no live mid" (None) rather than raising, because the collector
         falls back to the settled 0/1 mark in that case. Uncached by default (marks must be
         read fresh at each horizon).
@@ -327,7 +327,7 @@ class PolyClient:
         the sampling interval in MINUTES (1 = minute resolution). Unlike the order BOOK,
         this series PERSISTS for days after a market resolves (probed 2026-06-07: a market
         resolved ~6 days earlier still returned its full history), which is exactly what lets
-        the forward experiment reconstruct each holding-horizon mark retrospectively — no live
+        the forward experiment reconstruct each holding-horizon mark retrospectively, no live
         polling needed at the horizon. Returns [] on any failure (e.g. a token with no series).
         """
         if not token_id:
@@ -347,7 +347,7 @@ class PolyClient:
         """Fetch the Gamma market record for a conditionId (resolution source of truth).
 
         Uses /markets?condition_ids=<id>&closed=true (the only reliable way to fetch a
-        RESOLVED market — the default scope hides closed markets, and misspelled filter
+        RESOLVED market, the default scope hides closed markets, and misspelled filter
         params are silently ignored). Returns the single matching market dict.
 
         fresh=True bypasses the on-disk cache: the forward collector polls markets that are
@@ -386,12 +386,12 @@ class PolyClient:
         Paginates Gamma /markets with closed=true, order=volumeNum, ascending=false,
         limit=500, stepping offset by the page size. A market is KEPT iff ALL hold:
           * exactly 2 parsed outcomes (binary; negRisk events bundle many such
-            distinct-conditionId sub-markets — select at sub-market level, §3.6),
+            distinct-conditionId sub-markets, select at sub-market level, §3.6),
           * parsed outcomePrices == {"1","0"} (settled: one "1", one "0", §3.4),
           * enableOrderBook is true (only enforced when require_order_book),
           * volumeNum >= min_volume_usd,
           * closedTime parses to a unix second in [start_unix, end_unix) (actual
-            SETTLEMENT time — the universe window, NOT endDate).
+            SETTLEMENT time, the universe window, NOT endDate).
 
         Stops as soon as `max_markets` are collected OR `page_budget` pages are read.
         Returns a list of plain dicts (cache reused via PolyClient._request) carrying:
@@ -432,7 +432,7 @@ class PolyClient:
             try:
                 page = self._request(GAMMA, "gamma", "/markets", params, expect="list")
             except PolyAPIError:
-                break  # Gamma offset ceiling (HTTP 422) — stop paginating gracefully
+                break  # Gamma offset ceiling (HTTP 422), stop paginating gracefully
             if not page:
                 break  # exhausted the closed-market listing
 
@@ -450,7 +450,7 @@ class PolyClient:
                     if len(kept) >= max_markets:
                         return kept
 
-            offset += len(page)          # step by ACTUAL count (robust when page<limit)
+            offset += len(page)          # step by ACTUAL count (safe when page<limit)
             if len(page) < page_limit:
                 break  # genuinely the last (short) page
 
@@ -538,7 +538,7 @@ def _parse_iso_to_unix(raw: Any) -> Optional[int]:
 
     Tolerates: None/empty, a trailing "Z" or a bare "+00" offset (which
     datetime.fromisoformat rejects on some Python versions → normalise to "+00:00"),
-    and naive strings (assumed UTC). Never raises — returns None on anything unparseable
+    and naive strings (assumed UTC). Never raises, returns None on anything unparseable
     so callers can treat a missing/garbled closedTime as "no settlement time known".
     """
     if raw is None:

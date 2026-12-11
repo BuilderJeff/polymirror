@@ -1,4 +1,4 @@
-"""v1v2_probe.py — empirical investigation of the CTF Exchange V2 migration boundary.
+"""v1v2_probe.py: empirical investigation of the CTF Exchange V2 migration boundary.
 
 Spec 9 gotcha: ~2026-04-28 Polymarket migrated to CTF Exchange V2 (new contracts,
 pUSD collateral, deprecated subgraphs). This module determines EMPIRICALLY whether
@@ -21,7 +21,7 @@ Two complementary probes:
     points into ISO weeks across ~2026-03 .. 2026-06 for several boundary-spanning
     high-volume markets and look for a cliff around 2026-04-28.
 
-Run:  ./.venv/Scripts/python.exe -m polymirror.v1v2_probe
+Run:  python -m polymirror.v1v2_probe
 """
 
 from __future__ import annotations
@@ -87,14 +87,14 @@ def get_json(
             if use_cache:
                 cp.write_text(json.dumps({"status": r.status_code, "body": body}))
             return r.status_code, body
-        except Exception as e:  # noqa: BLE001 — network boundary, log + backoff
+        except Exception as e:  # noqa: BLE001, network boundary, log + backoff
             last_exc = e
             time.sleep(HTTP_BACKOFF_BASE_S * (2**attempt))
     raise RuntimeError(f"GET {url} failed after {HTTP_MAX_RETRIES} retries: {last_exc}")
 
 
 # --------------------------------------------------------------------------- #
-# Probe A — Data API /trades structural reach                                 #
+# Probe A, Data API /trades structural reach                                 #
 # --------------------------------------------------------------------------- #
 def probe_trades_reach(condition_id: str, label: str) -> dict[str, Any]:
     """Walk /trades offset pagination until the hard cap; report reachable span."""
@@ -135,7 +135,7 @@ def _iso(ts: int) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# Probe B — CLOB prices-history weekly activity across the boundary           #
+# Probe B, CLOB prices-history weekly activity across the boundary           #
 # --------------------------------------------------------------------------- #
 def weekly_activity(clob_token_id: str) -> dict[str, int]:
     """Daily-fidelity price points bucketed into ISO weeks (activity proxy)."""
@@ -222,7 +222,7 @@ SPANNING_MARKETS = [
      "Jesus return before 2027 (start 2025-11-25)"),
 ]
 
-# Markets that RESOLVED before migration — pure V1-era, used to prove /trades
+# Markets that RESOLVED before migration, pure V1-era, used to prove /trades
 # does return pre-migration trades (it does, but only the most-recent ~3000).
 PRE_MIGRATION_RESOLVED = [
     ("0x7cb525e831729325d651017f81cbcb6f1adde5011c7b2283babea00b4ae93ae7",

@@ -1,4 +1,4 @@
-"""test_costs.py — adversarial unit tests for polymirror.costs (the modelled spread, R6).
+"""test_costs.py: unit tests for polymirror.costs (the modelled spread, R6).
 
 The spread is a labelled assumption, not an observation. These tests pin the SHAPE
 of that assumption (BUY pays up, SELL receives less; wider at the boundaries; thinness

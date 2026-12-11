@@ -1,4 +1,4 @@
-"""test_scorer.py — adversarial tests for the CUSTOM per-wallet scorer + luck filter.
+"""test_scorer.py: tests for the CUSTOM per-wallet scorer + luck filter.
 
 Contract under test (README R2/R3, scorer.py docstring). AAA style, descriptive names.
 
@@ -7,17 +7,17 @@ Real API (verified against polymirror/scorer.py):
   luck_filter(scores, train_trades, cfg) -> adds p_value, eligible_raw, eligible_fdr,
       null_mean, null_margin; .attrs carries bh_crit / survivor counts.
 
-SKILL SEMANTICS — an important, deliberately-pinned point (R2)
+SKILL SEMANTICS, an important, deliberately-pinned point (R2)
 -------------------------------------------------------------
 Accuracy is a PROPER SCORE on ENTRY PRICES vs realized outcomes. The luck null holds
 each wallet's entry prices p_i FIXED and redraws outcomes y* ~ Bernoulli(p_i). So
-"skill" means a wallet's REALIZED accuracy beats what its own entry prices implied —
+"skill" means a wallet's REALIZED accuracy beats what its own entry prices implied,
 NOT merely that its picks won. A wallet that bought longshots at p=0.2 that all won is
 actually BADLY calibrated under this score (Brier = (0.2-1)^2 = 0.64, worse than its
 own Bernoulli(0.2) null), and correctly gets p_value = 1.0. The genuine-skill fixture
 below therefore buys at a modest price (0.55) on picks that win far more often (~0.85),
-matching scorer.py's own _build_synthetic skill model. This mirrors a real adversarial
-finding: the loose task phrasing ("longshots at 0.2 that all won = skill") contradicts
+matching scorer.py's own _build_synthetic skill model. This came up while writing the
+tests: the loose task phrasing ("longshots at 0.2 that all won = skill") contradicts
 the proper-scoring contract; the contract is what we test.
 """
 from __future__ import annotations
@@ -62,7 +62,7 @@ def _wallet_rows(wallet, *, n, price, n_won, start_ts=1):
 
 
 # --------------------------------------------------------------------------- #
-# score_wallets — proper score arithmetic on entry prices vs outcomes (R2)     #
+# score_wallets: proper score arithmetic on entry prices vs outcomes (R2)     #
 # --------------------------------------------------------------------------- #
 def test_score_wallets_reports_hand_computed_brier(make_resolved_trades):
     # Arrange: 10 BUYs at p=0.2, all won (y=1) -> Brier = (0.2-1)^2 = 0.64.
@@ -96,10 +96,10 @@ def test_score_wallets_better_calibrated_wallet_has_lower_brier(make_resolved_tr
 
 
 # --------------------------------------------------------------------------- #
-# Luck filter — genuine skill (accuracy beats entry prices) is flagged         #
+# Luck filter, genuine skill (accuracy beats entry prices) is flagged         #
 # --------------------------------------------------------------------------- #
 def test_genuinely_skilled_wallet_beats_luck_null(make_resolved_trades):
-    # Arrange: buys at 0.55 on picks that win ~85% (34/40) — realized accuracy far
+    # Arrange: buys at 0.55 on picks that win ~85% (34/40), realized accuracy far
     # exceeds the implied 0.55, so the wallet beats its own Bernoulli(0.55) null.
     cfg = _cfg(min_trades_per_wallet=20)
     df = make_resolved_trades(_wallet_rows("skill_w", n=40, price=0.55, n_won=34))
@@ -130,10 +130,10 @@ def test_longshot_winner_is_not_skill_under_proper_score(make_resolved_trades):
 
 
 # --------------------------------------------------------------------------- #
-# Luck filter — a coin-flipper with ~half wins is NOT significant              #
+# Luck filter, a coin-flipper with ~half wins is NOT significant              #
 # --------------------------------------------------------------------------- #
 def test_coinflip_wallet_is_not_flagged_as_skilled(make_resolved_trades):
-    # Arrange: ~40 bets at p=0.5, exactly half winning — pure noise, no edge.
+    # Arrange: ~40 bets at p=0.5, exactly half winning, pure noise, no edge.
     cfg = _cfg(min_trades_per_wallet=30)
     df = make_resolved_trades(_wallet_rows("noise_w", n=40, price=0.5, n_won=20))
 

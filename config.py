@@ -1,4 +1,4 @@
-"""config.py — SINGLE SOURCE OF TRUTH for every backtest parameter (spec §7.7).
+"""config.py: SINGLE SOURCE OF TRUTH for every backtest parameter (spec §7.7).
 
 Reproducibility (R8): same Config + same cached data => identical numbers.
 Every stochastic step takes `seed` explicitly; nothing reads wall-clock.
@@ -90,7 +90,7 @@ class Config:
     # --- Temporal split (R1). STRICT: test_start must be >= train_end. -------
     # ISO-8601 UTC. Scoped to 2025 (Phase 1 confirmed 2025 resolved markets pull
     # cleanly), which sidesteps the CTF Exchange V2 migration boundary (~2026-04-28,
-    # §9) entirely — no continuity check needed. Clean contiguous calendar split.
+    # §9) entirely, no continuity check needed. Clean contiguous calendar split.
     # NOTE (R1 strengthening, enforced in run.py): a wallet is scored ONLY on
     # training trades whose MARKET ALSO resolved before train_end, so selection never
     # uses an outcome that was not yet known at the cutoff. The master frame carries a
@@ -127,7 +127,7 @@ class Config:
     universe_require_order_book: bool = True   # enableOrderBook == True only
     universe_binary_only: bool = True          # exactly 2 outcomes (Yes/No-style)
     # Universe scan depth. The Gamma lister walks markets by volume DESC; the first
-    # ingest at page_budget=60 reached only mega-markets ($57M-$400M) — too few (46)
+    # ingest at page_budget=60 reached only mega-markets ($57M-$400M), too few (46)
     # and too retail-heavy for cross-window wallet overlap. Scanning deeper pulls in
     # the many mid-size ($50k-$50M) 2025 markets with concentrated repeat traders.
     universe_max_markets: int = 600            # ~13x the first run; ~2000+ qualify, plenty for overlap

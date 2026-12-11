@@ -1,4 +1,4 @@
-# Phase 3 — Ingest Viability Report
+# Phase 3: Ingest Viability Report
 _Read-only data-viability gate for the mirror-trading backtest (`verify_viability.py`)._
 - Source frame: `data/cache/master_trades.parquet`
 ## Schema
@@ -41,10 +41,10 @@ A candidate wallet has >= `min_trades` BUY trades in the SCORING set (TIMESTAMP 
 | 30 | 41 | 17 | 24 |
 | 50 | 26 | 10 | 16 |
 
-The binding constraint is the **test-window overlap**, not the scoring threshold: many wallets clear the BUY-count bar in the scoring set but never place a BUY in the test window, so they cannot be mirrored. Loosening `min_trades` alone does not fix this — at min=10, 259 wallets qualify on scoring but only 49 also trade in the test window.
+The binding constraint is the **test-window overlap**, not the scoring threshold: many wallets clear the BUY-count bar in the scoring set but never place a BUY in the test window, so they cannot be mirrored. Loosening `min_trades` alone does not fix this, at min=10, 259 wallets qualify on scoring but only 49 also trade in the test window.
 
 ## Verdict
 - **viable = False** (rule: n_candidate_wallets >= 30)
 
 ### Warnings
-- NOT VIABLE: only 17 candidate wallets (need >= 30) at min_trades_per_wallet=30. Threshold sweep: {10: 49, 20: 21, 30: 17, 50: 10}. BINDING CONSTRAINT is the test-window overlap, not the scoring threshold: 41 wallets clear >=30 BUYs in the scoring set but only 17 of them place any BUY in the test window (24 lost to the test gate). Remedies: (a) INGEST MORE RESOLVED MARKETS — only 46 markets / 33 pre-cutoff are in the frame, so the wallet overlap across the split is thin; widening the universe is the highest-leverage fix. (b) Loosen min_trades_per_wallet (sweep: 49 at 10, 21 at 20) — helps only modestly because the test gate dominates. (c) Adjust the split (e.g. a shorter scoring window / later cutoff) so more of the same wallets are active on both sides.
+- NOT VIABLE: only 17 candidate wallets (need >= 30) at min_trades_per_wallet=30. Threshold sweep: {10: 49, 20: 21, 30: 17, 50: 10}. BINDING CONSTRAINT is the test-window overlap, not the scoring threshold: 41 wallets clear >=30 BUYs in the scoring set but only 17 of them place any BUY in the test window (24 lost to the test gate). Remedies: (a) INGEST MORE RESOLVED MARKETS, only 46 markets / 33 pre-cutoff are in the frame, so the wallet overlap across the split is thin; widening the universe is the highest-leverage fix. (b) Loosen min_trades_per_wallet (sweep: 49 at 10, 21 at 20), helps only modestly because the test gate dominates. (c) Adjust the split (e.g. a shorter scoring window / later cutoff) so more of the same wallets are active on both sides.

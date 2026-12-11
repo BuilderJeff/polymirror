@@ -2,7 +2,7 @@
 binary markets to build a candidate watchlist. Skill signal = mean(y - p) over a
 wallet's BUY entries (won minus entry price): >0 means it beat the market price,
 not merely bought favorites. Brier = calibration. n = resolved BUYs (evidence).
-Writes notes/_candidates.json. Recency (48h) is checked separately afterward.
+Writes data/cache/candidates.json. Recency (48h) is checked separately afterward.
 """
 from __future__ import annotations
 import json, time, math
@@ -15,7 +15,7 @@ from polymirror import polyapi
 # Windows atomic-write hardening: os.replace() can transiently fail with WinError 32
 # when Defender/the indexer briefly locks the just-written .tmp file. Retry a few
 # times, then fall back to a direct (non-atomic) write rather than crash the run.
-def _robust_write_cache(p, data):
+def _safe_write_cache(p, data):
     import os
     tmp = p.with_suffix(".tmp")
     payload = json.dumps(data, default=str)
@@ -30,7 +30,7 @@ def _robust_write_cache(p, data):
         p.write_text(payload, encoding="utf-8")  # last resort: non-atomic
     except PermissionError:
         pass  # cache is an optimization; a miss is non-fatal
-polyapi.PolyClient._write_cache = staticmethod(_robust_write_cache)
+polyapi.PolyClient._write_cache = staticmethod(_safe_write_cache)
 
 NOW = int(time.time())
 START = polyapi._parse_iso_to_unix("2026-01-01T00:00:00Z")   # score on 2026 skill
@@ -108,7 +108,8 @@ def main():
                          mean_p=round(mean_p, 3),
                          last_ts=max(c for _, _, c in lst)))
     rows.sort(key=lambda r: r["mean_edge"], reverse=True)
-    out = Path(__file__).parent / "_candidates.json"
+    out = Path(__file__).resolve().parents[1] / "data" / "cache" / "candidates.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rows, indent=2), encoding="utf-8")
     print(f"[discover] {len(rows)} wallets with >= {MIN_RESOLVED_BUYS} resolved BUYs "
           f"-> {out}")

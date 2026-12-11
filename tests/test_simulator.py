@@ -1,4 +1,4 @@
-"""test_simulator.py — adversarial tests for the CUSTOM mirror/benchmark simulator.
+"""test_simulator.py: tests for the CUSTOM mirror/benchmark simulator.
 
 Contract under test (README R4/R5/R6/R7/R8, simulator.py docstring).
 
@@ -96,7 +96,7 @@ def test_single_settled_winner_matches_hand_computed_return():
     res = simulate(["w"], df, _lookup_none, cfg, resolution_ts=_settled_at_entry(["0xc1"]))
     trade = res.trades.iloc[0]
 
-    # Assert — hand math (optimistic: base_cents=1.0, boundary_k=0.5):
+    # Assert: hand math (optimistic: base_cents=1.0, boundary_k=0.5):
     #   full_spread = 1.0 * (1 + 0.5*(1 - 4*0.7*0.3)) = 1.0 * 1.08 = 1.08 cents
     #   half_spread = 1.08 / 100 / 2 = 0.0054
     #   entry_exec  = apply_spread(0.70, BUY, optimistic, liquid) = 0.70 + 0.0054 = 0.7054
@@ -127,7 +127,7 @@ def test_edge_equals_strat_ret_minus_bench_ret_by_definition():
 # --------------------------------------------------------------------------- #
 def test_settlement_before_horizon_exits_at_one_ignoring_misleading_oracle():
     # Arrange: market settles +1h after entry; horizon is 48h, so the leg is SETTLED.
-    # The oracle is deliberately misleading (0.10) — if the sim (wrongly) marked to
+    # The oracle is deliberately misleading (0.10), if the sim (wrongly) marked to
     # market the return would be negative; settlement to 1.0 makes it positive.
     cfg = _cfg(spread_preset="optimistic", N_hours=(48,))
     df = _trades([{"wallet": "w", "condition_id": "0xc1", "price": 0.40,
@@ -215,7 +215,7 @@ def test_conservative_spread_reduces_strategy_return_mark_to_market_exit():
 
 
 # --------------------------------------------------------------------------- #
-# R7: per-wallet clustering — one hyperactive wallet == one unit               #
+# R7: per-wallet clustering, one hyperactive wallet == one unit               #
 # --------------------------------------------------------------------------- #
 def test_per_wallet_clustering_gives_each_wallet_one_unit():
     # Arrange: 'heavy' makes 100 identical WINNING trades; 'light' makes 1 LOSING

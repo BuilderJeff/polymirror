@@ -4,10 +4,10 @@
 **Sampler:** `polymirror/spread_sampler.py`  **Raw data:** `data/raw/spread_samples.csv`
 **Cache:** `data/cache/*.json` (Gamma markets + CLOB `/midpoint`, `/spread`, `/book`)
 
-> **R6 — spread is a MODELLED assumption, never a historical observation.** No free
+> **R6, spread is a MODELLED assumption, never a historical observation.** No free
 > source gives historical order-book depth. What we *can* observe is the **current**
 > live book. This note calibrates the model's preset numbers against that current
-> reality so the chosen numbers are defensible, not invented. The model is still an
+> reality so the chosen numbers are grounded, not invented. The model is still an
 > assumption applied to past trades; these reads only anchor its magnitude.
 
 ---
@@ -26,7 +26,7 @@ stratified into four cells to span the (price level × liquidity) plane:
 
 For each selected token we read CLOB `/midpoint` and `/spread` (top-of-book), plus
 `/book` for depth. Degenerate placeholder quotes (e.g. a 1¢/99¢ book on a dead,
-zero-liquidity market that reports a 98¢ spread) were dropped — they are modelling
+zero-liquidity market that reports a 98¢ spread) were dropped, they are modelling
 artefacts, not real two-sided markets, and would poison calibration.
 
 ---
@@ -82,7 +82,7 @@ Percentiles: p50 0.10, p75 1.0, p90 1.0, p95 1.0, p100 2.0.
    small and market-making is dense; the *quoted* (1-tick) spread is 0.1¢ on most
    liquid contracts and rarely exceeds 1–2¢ even on thin ones.
 
-2. **Boundary does NOT widen the top-of-book spread — it tightens it.** Tick size
+2. **Boundary does NOT widen the top-of-book spread, it tightens it.** Tick size
    shrinks as price → 0/1, so near-boundary contracts show 0.1¢ spreads on *both*
    liquid and thin markets. This is the **opposite** of the model's `boundary_k`
    widening assumption, when measured at top of book. See §5 for why we keep a
@@ -97,7 +97,7 @@ Low volume genuinely widens spreads in the contested mid-price region.
 
 ## 4. Effective spread under realistic order sizes (book-walking)
 
-The CLOB `/spread` is the **1-tick top-of-book** spread — a *lower bound* on realized
+The CLOB `/spread` is the **1-tick top-of-book** spread, a *lower bound* on realized
 cost. A real mirror trade fills a notional order and walks the book. We computed the
 effective round-trip spread (VWAP ask − VWAP bid) from cached `/book` depth:
 
@@ -139,14 +139,14 @@ We map presets to **order-size / execution-quality scenarios** observed in §4:
   than 3¢; 2.5¢ still covers a realistic \$1–5k order.
 - `conservative.base_cents` **6.0 → 5.0**: 6¢ was above even the \$5k liquid-mid
   median (1.7¢); 5¢ is already a hard stress vs observed costs.
-- `optimistic.base_cents` kept at **1.0** — matches \$100–\$1k liquid-mid execution.
+- `optimistic.base_cents` kept at **1.0**, matches \$100–\$1k liquid-mid execution.
 - `boundary_k` lowered across the board: the data shows top-of-book *tightens*, not
   widens, near 0/1, so the prior widening was unjustified at the magnitude set.
 - `thin_volume_usd` raised for base/conservative so the penalty fires on the
   genuinely-thin (<\$50k) tail we sampled.
 - Floors/ceilings retuned to bracket the measured effective-spread distribution.
 
-### Honesty caveats (do not omit from the writeup)
+### Caveats (include in any writeup)
 - These are **current** reads (2026-06-02); historical books may have been wider,
   especially pre-V2-migration (~2026-04-28, §9). The presets remain an *assumption*.
 - `/spread` is top-of-book; we bridge to effective cost via current `/book` depth,
@@ -159,6 +159,6 @@ We map presets to **order-size / execution-quality scenarios** observed in §4:
 ## 6. Reproduce
 
 ```
-./.venv/Scripts/python.exe -m polymirror.spread_sampler
+python -m polymirror.spread_sampler
 ```
 Writes `data/raw/spread_samples.csv`; reuses `data/cache/*.json` (R8 reproducible).

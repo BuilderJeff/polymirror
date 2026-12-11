@@ -5,14 +5,14 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 
-# Data caches — regenerable, never commit raw pulls
+# Data caches, regenerable, never commit raw pulls
 data/raw/
 data/cache/
 *.parquet
 *.feather
 
-# Live forward-experiment state — NOT regenerable (forward data cannot be backfilled),
-# but it churns every poll, so keep it out of git and BACK IT UP separately.
+# Live forward-experiment state. It cannot be regenerated, but it changes every poll,
+# so it is kept out of git and backed up separately.
 data/forward/
 
 # Results are regenerable from cached data + config
@@ -27,18 +27,10 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Build / orchestration scaffolding (not part of the research deliverable)
-notes/_collect.py
-notes/_pushlist.json
-notes/*.js
-
-# Never commit secrets (this project NEVER needs a private key — see README R0)
+# Secrets (the project never needs a private key)
 .env
 *.key
 
-# Personal documents and generated slide decks: keep out of the public repo
+# Generated slide decks
 paper/*.pptx
-paper/~$*
-paper/Macro Capstone Project Research Notes.pdf
-paper/Ryan Sykes Capstone Project_*.pdf
 .coverage

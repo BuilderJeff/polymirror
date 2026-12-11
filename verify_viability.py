@@ -1,4 +1,4 @@
-"""verify_viability.py — Phase-3 data viability gate (read-only).
+"""verify_viability.py: Phase-3 data viability gate (read-only).
 
 Loads data/cache/master_trades.parquet and assesses whether it can support a
 mirror-trading backtest under the strict-R1 rule. Emits a JSON blob the caller
@@ -145,18 +145,18 @@ def main() -> None:
             f"{f30['scoring_qualified']} wallets clear >=30 BUYs in the scoring set but only "
             f"{f30['also_test_buy']} of them place any BUY in the test window "
             f"({f30['lost_to_test_gate']} lost to the test gate). "
-            f"Remedies: (a) INGEST MORE RESOLVED MARKETS — only {n_markets} markets / "
+            f"Remedies: (a) INGEST MORE RESOLVED MARKETS, only {n_markets} markets / "
             f"{n_markets_resolved_pre_cutoff} pre-cutoff are in the frame, so the wallet "
-            f"overlap across the split is thin; widening the universe is the highest-leverage fix. "
+            f"overlap across the split is thin; widening the universe is the most useful fix. "
             f"(b) Loosen min_trades_per_wallet (sweep: {threshold_table.get(10)} at 10, "
-            f"{threshold_table.get(20)} at 20) — helps only modestly because the test gate dominates. "
+            f"{threshold_table.get(20)} at 20), helps only modestly because the test gate dominates. "
             f"(c) Adjust the split (e.g. a shorter scoring window / later cutoff) so more of the "
             f"same wallets are active on both sides."
         )
 
     if not schema_valid:
         out["warnings"].append(
-            "schema_valid is False — fix the frame before trusting any counts above."
+            "schema_valid is False, fix the frame before trusting any counts above."
         )
 
     # --- write the report --------------------------------------------------- #
@@ -173,7 +173,7 @@ def _iso(ts: int) -> str:
 def write_report(out: dict, df: pd.DataFrame) -> None:
     tt = out["threshold_table"]
     lines = []
-    lines.append("# Phase 3 — Ingest Viability Report\n")
+    lines.append("# Phase 3, Ingest Viability Report\n")
     lines.append("_Read-only data-viability gate for the mirror-trading backtest "
                  "(`verify_viability.py`)._\n")
     lines.append(f"- Source frame: `data/cache/master_trades.parquet`\n")
@@ -228,7 +228,7 @@ def write_report(out: dict, df: pd.DataFrame) -> None:
     lines.append("\nThe binding constraint is the **test-window overlap**, not the scoring "
                  "threshold: many wallets clear the BUY-count bar in the scoring set but never "
                  "place a BUY in the test window, so they cannot be mirrored. Loosening "
-                 "`min_trades` alone does not fix this — at min=10, 259 wallets qualify on "
+                 "`min_trades` alone does not fix this, at min=10, 259 wallets qualify on "
                  "scoring but only 49 also trade in the test window.\n")
 
     lines.append("\n## Verdict\n")

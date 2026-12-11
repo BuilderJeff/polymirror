@@ -1,7 +1,7 @@
 """Probe Data API /trades and /activity: enumerate fields, test every query param,
 determine real pagination + default sort. Read-only; caches raw responses.
 
-Run: ./.venv/Scripts/python.exe data/probe_data_api.py
+Run: python data/probe_data_api.py
 """
 from __future__ import annotations
 import json

@@ -1,8 +1,8 @@
-"""conftest.py — make `import config` and `from polymirror...` resolve from the
+"""conftest.py: make `import config` and `from polymirror...` resolve from the
 project root regardless of where pytest is invoked.
 
-Adversarial-test policy: this file does the MINIMUM plumbing (sys.path) and a few
-shared fixtures. It contains no assertions about behavior — each test file owns its
+Test policy: this file does the MINIMUM plumbing (sys.path) and a few
+shared fixtures. It contains no assertions about behavior, each test file owns its
 own hand-computed expectations so a buggy fixture cannot mask a buggy implementation.
 """
 from __future__ import annotations

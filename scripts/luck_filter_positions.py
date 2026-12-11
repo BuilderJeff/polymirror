@@ -1,4 +1,4 @@
-"""Rigorous market-level luck filter (read-only, runs off the cached trades).
+"""Market-level luck filter (read-only, runs off the cached trades).
 
 Fixes the within-market correlation that inflates naive t-stats: collapse each
 wallet's fills into ONE observation per (conditionId, outcomeIndex) position
@@ -18,8 +18,8 @@ from polymirror import schema as S
 from polymirror.scorer import select_eligible
 from config import DEFAULT
 
-# Same hardening as discovery (Windows atomic-write race) — harmless on cache hits.
-def _robust_write_cache(p, data):
+# Same hardening as discovery (Windows atomic-write race), harmless on cache hits.
+def _safe_write_cache(p, data):
     import os
     tmp = p.with_suffix(".tmp"); payload = json.dumps(data, default=str)
     for a in range(6):
@@ -29,7 +29,7 @@ def _robust_write_cache(p, data):
             time.sleep(0.2*(a+1))
     try: p.write_text(payload, encoding="utf-8")
     except PermissionError: pass
-polyapi.PolyClient._write_cache = staticmethod(_robust_write_cache)
+polyapi.PolyClient._write_cache = staticmethod(_safe_write_cache)
 
 NOW = int(time.time())
 START = polyapi._parse_iso_to_unix("2026-01-01T00:00:00Z")
@@ -98,7 +98,9 @@ def main():
         mkts = df.groupby(S.WALLET)[S.CONDITION_ID].nunique()
         surv["n_markets"] = surv[S.WALLET].map(mkts)
         if floor == 8:
-            surv.to_json(Path(__file__).parent / "_survivors.json", orient="records", indent=2)
+            out = Path(__file__).resolve().parents[1] / "results" / "survivors.json"
+            out.parent.mkdir(exist_ok=True)
+            surv.to_json(out, orient="records", indent=2)
         cols = [S.WALLET, "n_trades", "n_markets", "brier", "null_mean",
                 "null_margin", "p_value", "eligible_raw", "eligible_fdr"]
         if len(surv):
