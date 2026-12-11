@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  // ---- palette (classroom-clean) -------------------------------------------
+  // ---- palette  -------------------------------------------
   var GREEN = "#1E7A52";   // mirror strategy / money
   var GRAY  = "#6B7280";   // benchmark
   var GOLD  = "#D98E04";   // edge / highlight
@@ -55,7 +55,7 @@
     var lay = {
       paper_bgcolor: "#FFFFFF",
       plot_bgcolor: "#FFFFFF",
-      font: { family: "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      font: { family: "'Libre Franklin', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif",
               size: 13, color: INK },
       margin: { l: 60, r: 20, t: 10, b: 48 },
       xaxis: { gridcolor: GRID, zeroline: false, linecolor: GRAY },

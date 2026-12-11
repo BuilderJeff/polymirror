@@ -4,11 +4,9 @@ Reads data/forward/experiment.json (+ paper/study1_table.json if present) and
 writes webapp/data.json. Pure-local and DATA-DRIVEN: every number is derived
 from the input files at run time. Never writes under data/forward/.
 
-Run from repo root:
-  .venv\\Scripts\\python.exe webapp\\build_data.py
-NOTE: with the full 48h dataset (experiment.json ~150 MB, 10k-draw bootstraps x47
-horizons x2 clusterings) a run takes 30-60s : always run it in the BACKGROUND,
-never under a 30s foreground timeout.
+Run from the repo root: python webapp/build_data.py
+With the full 48h dataset (experiment.json ~150 MB, 10k-draw bootstraps x 47
+horizons x 2 clusterings) a run takes 30-60 s.
 """
 from __future__ import annotations
 
